@@ -62,3 +62,38 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\smoke-gui.ps1 -E
 
 - 本轮仅交付可行性报告 + 测试基座（`tests/LogicTests.cs` 等）并创建 `[待检] feat/qa-harness 完工` Issue，**不自行创建 PR、不合并 `main`**。
 - 主对话通知「初审 Issue 核验」时，在本对话用同模型检验 agent 逐条核验缺陷 Issue 并 `gh issue comment/close`；收到主对话 M1 合并通知后，在 `feat/qa-harness` 分支 `git fetch origin` + `git merge origin/main`（若语义冲突报主对话，不擅自删改契约），重跑测试基座，再更新日志并向主对话报告提 PR `test: 可行性报告与自动化测试基座 (v1.3.0)`。
+
+---
+
+## 6. 初审闭环与合并 origin/main (v1.2.0) 后复测（2027-01-01 01:05–01:15，M3）
+
+> 说明：第 5 节「不自行创建 PR」是阶段二当轮指令下的约束；本节记录主对话初审（Issue #11）下达后按 SPEC-qa 第 4 节执行的完整闭环。本次分支推 PR 到 `main`，但**不自行合并 `main`**。
+
+### 6.1 独立检验复核、M2-1 修正与原检验 agent 复验闭环
+
+- **模型一致性**：独立检验 agent（`o_000HvFwZpVx`，由 QA 对话在本对话内创建）与 QA 主对话均沿用会话默认所选模型，未切换模型；两轮命令均由其本人直接执行，未再派生其他子 agent。
+- **第一轮独立复核（初审 #11）**：在 `%TEMP%` 临时 detached worktree 对 `ebee5a3` 真实 `git merge --no-ff --no-edit 6e0938776be1483dd0457f11032fea75331c2a7b`（临时合并 commit `f916ef3f75560f059804dc9159e919e6d5aa2542`），零冲突；WinPS 5.1 实测 `build.ps1` exit 0（287,232 字节）、`LogicTests` 79/79、`ThemePalette` 37/37、GUI 冒烟 PASS（`MainWindowHandle=0x1E10A0`、标题 `'桌面计时器'`、158ms 内退出、WARN=0/ERROR=0）。复核评论：https://github.com/1352618/desktop-timer/issues/11#issuecomment-8260484757
+- **开发 agent 修正**：仅修改 `docs/qa/acceptance-checklist.md` M2-1 分句为「窗口尺寸适中（默认客户区 ClientSize 660×580、窗口最小尺寸 MinimumSize 620×560；SPEC 的 640×560/600×520 为示例参考值）」，自测 `run-tests.ps1` 退出码 0（合并前基线核心 51/51 PASS，`TempCleanedUp=True`），修正 commit `a606a5bfcfecce29ed94099192e58b0137bb3412` 已 push 并经 GitHub API 核对远端一致。
+- **原检验 agent 复验与关闭**：原检验 agent 核对远端 SHA、diff 范围（仅 1 文件 1 行，`1 insertion(+), 1 deletion(-)`）与文案逐字一致性（对照 `MainForm.Layout.cs:205-206` 的 `ClientSize=660×580`、`MinimumSize=620×560`），发表复验通过评论 https://github.com/1352618/desktop-timer/issues/11#issuecomment-8260546275 ，随后关闭 **Issue #11**（关闭评论 `issuecomment-8260550001`）与 **Issue #8**（附闭环证据评论）；QA 主对话独立核实两 Issue `state` 均为 `CLOSED`。临时 worktree 与临时目录均已清理。
+
+### 6.2 `git merge origin/main` 后在 `powershell.exe`（5.1）下复测（QA 自有全套测试）
+
+- 合并提交：`4052965a80661287877d13104f39a4f02c1dd008`（双父：`a606a5bfcfecce29ed94099192e58b0137bb3412` 与 `origin/main` `6e0938776be1483dd0457f11032fea75331c2a7b`；`ort` 策略无冲突）。合并后 `TimingCore.cs`、`MainForm.Layout.cs`、`Program.cs`、`ThemePalette.cs`、`build.ps1` 的 blob SHA 与 `origin/main` 完全一致。
+- 运行方式：在 QA worktree 根目录用 `powershell.exe -NoProfile -ExecutionPolicy Bypass -Command`（实测版本 `5.1.26100.10248`）依次运行点路径调用：
+
+| 项目 | 命令 | 退出码 | 关键结果 |
+|---|---|---|---|
+| 编译 | `.\build.ps1` | 0 | 编译成功，`桌面计时器.exe` 287,232 字节（SHA256 `6FB7D6B67A8BD4A6B567913A6C1D999B8211034A2344D438350B863DD31FC5BA`） |
+| 核心逻辑 + 色板测试 | `.\tests\run-tests.ps1` | 0 | `LogicTests` 79/79 PASS、`ThemePalette` 37/37 PASS（合计 116/116），`OverallPass=True TempCleanedUp=True` |
+| GUI 非交互冒烟 | `.\tests\smoke-gui.ps1 -ExePath .\桌面计时器.exe` | 0 | `result=PASS`，`MainWindowHandle=0x65124A`（十进制 6623818）非零、标题 `'桌面计时器'`，`CloseMainWindow()` 后 157ms 内退出（未强杀），WARN=0 ERROR=0，配置隔离与临时目录清理均为 True |
+
+- 进程与环境核验：测试前 `preExistingPids=[]`，全部测试结束后系统 `桌面计时器` 进程数为 0；用户真实 `settings.ini` 未被测试写入。
+- 文件所有权处理：编译重写的根目录 `桌面计时器.exe` 按 SPEC-qa §1 白名单原则用 `git checkout -- 桌面计时器.exe` 还原到合并提交中的版本（与 `origin/main` 一致，PR diff 中不含任何非白名单文件改动）。
+
+### 6.3 合并提交上 A/B 自带自检交叉核验（临时 detached worktree）
+
+在 `%TEMP%` 下以 `git worktree add --detach` 检出 `4052965a80661287877d13104f39a4f02c1dd008`，用 `powershell.exe` 执行 A/B 自带自检后立即清理：
+
+- 后端 `tests/backend/run-backend-tests.ps1`：退出码 0，**35/35** 测试项、**386** 条断言通过，0 失败（`ALL BACKEND TESTS PASSED`）。
+- 前端 `tests/frontend/run-frontend-checks.ps1`：退出码 0，**886** 条断言通过，0 失败（`ALL FRONTEND CHECKS PASSED`）；内置非交互 GUI 冒烟全部 PASS（单实例互斥激活、默认非交互关闭、关闭到托盘驻留、真实 `settings.ini` 未改动、临时 `.build` 清理、无残留计时器进程与置顶提醒窗）。
+- 清理确认：临时 worktree 已 `git worktree remove --force` 并 `prune`，`Test-Path` 为 False；`git worktree list` 仅剩原有 main、backend、frontend、qa 四个项目 worktree。

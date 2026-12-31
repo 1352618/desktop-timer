@@ -217,5 +217,87 @@
       },
       "smokeTrayExit": 0
     }
-  ]
+  ],
+  "initialReviewClosure": {
+    "executedAt": "2027-01-01 01:12:48",
+    "modelConsistency": "主 QA 与独立检验 agent (o_000HvFwZpVx) 均沿用会话默认模型，未切换模型",
+    "issue11": {
+      "url": "https://github.com/1352618/desktop-timer/issues/11",
+      "state": "CLOSED",
+      "reviewCommentUrl": "https://github.com/1352618/desktop-timer/issues/11#issuecomment-8260484757",
+      "verifyCommentUrl": "https://github.com/1352618/desktop-timer/issues/11#issuecomment-8260546275",
+      "closeCommentUrl": "https://github.com/1352618/desktop-timer/issues/11#issuecomment-8260550001"
+    },
+    "issue8": {
+      "url": "https://github.com/1352618/desktop-timer/issues/8",
+      "state": "CLOSED"
+    },
+    "fixCommit": "a606a5bfcfecce29ed94099192e58b0137bb3412",
+    "preMergeHead": "a606a5bfcfecce29ed94099192e58b0137bb3412",
+    "originMain": "6e0938776be1483dd0457f11032fea75331c2a7b",
+    "mergeCommit": "4052965a80661287877d13104f39a4f02c1dd008",
+    "powershellExeVersion": "5.1.26100.10248",
+    "build": {
+      "exitCode": 0,
+      "exeBytes": 287232,
+      "exeSha256": "6FB7D6B67A8BD4A6B567913A6C1D999B8211034A2344D438350B863DD31FC5BA",
+      "exeRestoredPerOwnership": true
+    },
+    "runTests": {
+      "timestamp": "2027-01-01 01:12:19",
+      "targetDir": "C:\\Users\\HW\\Desktop\\桌面计时器-worktrees\\qa",
+      "coreCompileExit": 0,
+      "coreRunExit": 0,
+      "coreTotal": 79,
+      "corePassed": 79,
+      "coreFailed": 0,
+      "coreFailures": [],
+      "themePalettePresent": true,
+      "themeCompileExit": 0,
+      "themeRunExit": 0,
+      "themeTotal": 37,
+      "themePassed": 37,
+      "themeFailed": 0,
+      "themeFailures": [],
+      "themeSkippedReason": "",
+      "tempCleanedUp": true,
+      "overallPass": true,
+      "exitCode": 0
+    },
+    "smokeGui": {
+      "timestamp": "2027-01-01 01:12:43",
+      "exePath": "C:\\Users\\HW\\Desktop\\桌面计时器-worktrees\\qa\\桌面计时器.exe",
+      "pid": 5080,
+      "preExistingPids": [],
+      "launched": true,
+      "aliveAfterStartupWait": true,
+      "mainWindowHandle": 6623818,
+      "mainWindowHandleHex": "0x65124A",
+      "mainWindowTitle": "桌面计时器",
+      "closeMainWindowReturned": true,
+      "exitedWithinTimeout": true,
+      "timeToExitAfterCloseMs": 157,
+      "killed": false,
+      "stillAliveAfterKill": false,
+      "mainWindowHandleBeforeKill": 0,
+      "warnings": [],
+      "errors": [],
+      "trayLogicNote": "托盘逻辑说明：若程序开启「关闭到托盘」（SettingKeys.CloseToTray = ui.closeToTray）或存在活动计时/提醒导致关闭确认弹窗（YesNo 默认 No）拦截，CloseMainWindow()（WinForms 上报 CloseReason.TaskManagerClosing）可能不会直接退出进程——勾选关到托盘时主窗隐藏驻留托盘（MainWindowHandle 归零但进程存活，属预期行为，需用托盘右键「退出」或 RequestRealExit 真正退出）；无活动计时且未勾关到托盘时应 5 秒内正常退出。默认冒烟通过隔离环境变量 DESKTOPTIMER_SETTINGS_FILE 指向临时 ini 并预置 ui.closeToTray=false 以避免用户真实配置影响判定。",
+      "settingsIsolated": true,
+      "tempDirCleanedUp": true,
+      "result": "PASS",
+      "exitCode": 0
+    },
+    "abSelfTestsInTempDetachedWorktree": {
+      "targetCommit": "4052965a80661287877d13104f39a4f02c1dd008",
+      "backendExitCode": 0,
+      "backendItems": "35/35",
+      "backendAssertions": "386 passed, 0 failed",
+      "frontendExitCode": 0,
+      "frontendAssertions": "886 passed, 0 failed",
+      "frontendGuiSmoke": "PASS (单实例、非交互关闭、关闭到托盘、真实 settings.ini 未改动)",
+      "tempWorktreeRemoved": true
+    },
+    "processesAfterAll": 0
+  }
 }
