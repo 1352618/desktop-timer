@@ -41,6 +41,7 @@ public static class FrontendChecks
         RunSection("8. 定时提醒墙上时钟/提前排明天/每天重复/标题联动", TestAlarmLogicAndTitle);
         RunSection("9. 键盘快捷键/输入聚焦不抢键/全屏与Esc优先级", TestKeyboardAndFullscreen);
         RunSection("10. 使用介绍文案完整性/单例/主题定位/导航高亮/最小尺寸不重叠", TestUsageGuideAndLayout);
+        RunSection("11. 介绍窗正文所需高度<=控件高度（默认/最小/多宽度重排，Issue #2 回归）", TestGuideTextHeightNoClipping);
 
         // 收尾清理：关闭任何可能残留的通知窗、还原所有测试挂钩。
         NotificationForm.SuppressAudioForTests = false;
@@ -1426,6 +1427,164 @@ public static class FrontendChecks
         finally
         {
             DisposeForm(form);
+        }
+    }
+
+    // ===== 11. Issue #2 回归：正文所需高度 <= 控件高度 + 宽度变化重排 =====
+
+    private static void CollectLabelsRecursive(Control root, List<Label> sink)
+    {
+        if (root == null) return;
+        Label l = root as Label;
+        if (l != null && !string.IsNullOrEmpty(l.Text)) sink.Add(l);
+        foreach (Control child in root.Controls) CollectLabelsRecursive(child, sink);
+    }
+
+    private static int MeasureNeedHeight(Label lbl, int width, TextFormatFlags flags)
+    {
+        int w = Math.Max(20, width);
+        return TextRenderer.MeasureText(lbl.Text, lbl.Font, new Size(w, 10000), flags).Height;
+    }
+
+    private static void AssertGuideNoClipping(UsageGuideForm guide, string scenario, out int bodyCount, out int cardWidth, out int maxDeficit)
+    {
+        bodyCount = 0;
+        cardWidth = 0;
+        maxDeficit = -10000;
+        string[] expectedNames = { "help-intro", "help-usage", "help-keys", "help-faq" };
+        RoundedCardPanel[] cards = guide.SectionCardsForTests;
+        Check(cards != null && cards.Length == 4, scenario + ": 四张内容卡数组完整");
+
+        for (int i = 0; i < 4; i++)
+        {
+            RoundedCardPanel card = (cards != null && i < cards.Length) ? cards[i] : null;
+            Check(card != null && !card.IsDisposed && card.Name == expectedNames[i], scenario + ": 卡片存在且名称正确 " + expectedNames[i]);
+            if (card == null) continue;
+            if (i == 0) cardWidth = card.Width;
+
+            List<Label> allLabels = new List<Label>();
+            CollectLabelsRecursive(card, allLabels);
+            int scenarioBody = 0;
+            foreach (Label lbl in allLabels)
+            {
+                string tag = lbl.Tag as string;
+                if (tag == "guide-body") scenarioBody++;
+
+                // 正文标签：同时按 lbl.Width 与扣除 12px 有效边距的宽度、三种常用测量 flags 检验。
+                if (tag == "guide-body")
+                {
+                    int needWidth = MeasureNeedHeight(lbl, lbl.Width, TextFormatFlags.WordBreak);
+                    int needTextBox = MeasureNeedHeight(lbl, lbl.Width, TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl | TextFormatFlags.NoPrefix);
+                    int needInset = MeasureNeedHeight(lbl, lbl.Width - 12, TextFormatFlags.WordBreak);
+                    int worstNeed = Math.Max(Math.Max(needWidth, needTextBox), needInset);
+                    int deficit = worstNeed - lbl.Height;
+                    if (deficit > maxDeficit) maxDeficit = deficit;
+                    Check(worstNeed <= lbl.Height,
+                        string.Format(CultureInfo.InvariantCulture,
+                            scenario + ": [{0}] 正文不截断 ctrlW={1} ctrlH={2} needW={3} needTB={4} needInset12={5} 摘要={6}",
+                            expectedNames[i], lbl.Width, lbl.Height, needWidth, needTextBox, needInset,
+                            lbl.Text.Length > 14 ? lbl.Text.Substring(0, 14) + "..." : lbl.Text));
+                }
+                else if (tag != "guide-dot")
+                {
+                    // 标题 / FAQ 问句 / 键帽：按实际 lbl.Width 检查不超控件高度、不超父容器底边。
+                    int need = MeasureNeedHeight(lbl, lbl.Width, TextFormatFlags.WordBreak);
+                    Check(need <= lbl.Height + 2,
+                        string.Format(CultureInfo.InvariantCulture, scenario + ": [{0}] 标题/键帽不超高度 need={1} ctrlH={2} 文本={3}", expectedNames[i], need, lbl.Height, lbl.Text));
+                }
+            }
+            bodyCount += scenarioBody;
+            Check(scenarioBody > 0, scenario + ": " + expectedNames[i] + " 正文标签非空（防空测）");
+        }
+        Check(bodyCount >= 19, scenario + ": 正文标签总数 >= 19（实际 " + bodyCount + "）");
+    }
+
+    private static void TestGuideTextHeightNoClipping()
+    {
+        UsageGuideForm guide = new UsageGuideForm(null);
+        try
+        {
+            ShowWindow(guide.Handle, 8); // SW_SHOWNA 非激活显示
+            guide.PerformLayout();
+            Application.DoEvents();
+
+            Size defaultSize = guide.Size;
+            int bodyCount, cardWidth, maxDeficit;
+
+            // A. 默认尺寸：内容区（四张白卡）宽度 >= 420px
+            AssertGuideNoClipping(guide, "默认尺寸", out bodyCount, out cardWidth, out maxDeficit);
+            Console.WriteLine(string.Format(CultureInfo.InvariantCulture,
+                "   [默认尺寸] 外尺寸={0}x{1} 卡宽={2} contentWidth={3} 正文数={4} 最大超出量={5}px",
+                guide.Width, guide.Height, cardWidth, guide.ContentWidthForTests, bodyCount, maxDeficit));
+            Check(cardWidth >= 420, "默认四张白卡宽度 >= 420px（实测 " + cardWidth + "）");
+            Check(guide.ContentWidthForTests >= 420, "默认 contentWidth >= 420px（实测 " + guide.ContentWidthForTests + "）");
+
+            // B. 最小窗口尺寸：卡片与正文宽度随窗口收窄真实重排
+            int defaultCardWidth = cardWidth;
+            guide.Size = guide.MinimumSize;
+            guide.PerformLayout();
+            Application.DoEvents();
+            int minCardWidth = FindByName(guide, "help-intro").Width;
+            AssertGuideNoClipping(guide, "最小尺寸", out bodyCount, out cardWidth, out maxDeficit);
+            Console.WriteLine(string.Format(CultureInfo.InvariantCulture,
+                "   [最小尺寸] 外尺寸={0}x{1} 卡宽={2} contentWidth={3} 正文数={4} 最大超出量={5}px",
+                guide.Width, guide.Height, cardWidth, guide.ContentWidthForTests, bodyCount, maxDeficit));
+            Check(cardWidth != 0 && minCardWidth == cardWidth, "最小尺寸下四张卡等宽同步重排");
+            Check(cardWidth > 280 && cardWidth < defaultCardWidth, "最小尺寸下卡片宽度较默认收窄并大于下限（" + cardWidth + " < " + defaultCardWidth + "）");
+
+            // C. 多宽度窄->宽->窄往返重排
+            Size[] widths =
+            {
+                new Size(480, 700),
+                new Size(560, 800),
+                new Size(defaultSize.Width, defaultSize.Height),
+                guide.MinimumSize
+            };
+            for (int k = 0; k < widths.Length; k++)
+            {
+                guide.Size = widths[k];
+                guide.PerformLayout();
+                Application.DoEvents();
+                AssertGuideNoClipping(guide, "尺寸往返#" + k, out bodyCount, out cardWidth, out maxDeficit);
+                Check(Math.Abs(guide.ContentWidthForTests - cardWidth) <= 2, "尺寸往返#" + k + " 卡片宽度与 contentWidth 一致");
+            }
+
+            // 核对 Issue #2 原报 3 条文本在修复后于当前默认宽度下的实测余量
+            guide.Size = defaultSize;
+            guide.PerformLayout();
+            Application.DoEvents();
+            string[] reportedFragments =
+            {
+                "先选快捷预设",
+                "设置专注、休息时长与轮数后开始",
+                "不会。倒计时与番茄钟使用单调时钟"
+            };
+            foreach (string frag in reportedFragments)
+            {
+                bool found = false;
+                foreach (RoundedCardPanel card in guide.SectionCardsForTests)
+                {
+                    List<Label> ls = new List<Label>();
+                    CollectLabelsRecursive(card, ls);
+                    foreach (Label l in ls)
+                    {
+                        if (l.Tag as string == "guide-body" && l.Text.Contains(frag))
+                        {
+                            found = true;
+                            int need = MeasureNeedHeight(l, l.Width, TextFormatFlags.WordBreak);
+                            Console.WriteLine(string.Format(CultureInfo.InvariantCulture,
+                                "   [Issue #2 原报条目复核] 文本={0} W={1} ctrlH={2} needH={3} 余量={4}px",
+                                frag, l.Width, l.Height, need, l.Height - need));
+                            Check(need <= l.Height, "Issue #2 原报条目修复后无截断: " + frag);
+                        }
+                    }
+                }
+                Check(found, "找到 Issue #2 原报条目: " + frag);
+            }
+        }
+        finally
+        {
+            if (!guide.IsDisposed) guide.Dispose();
         }
     }
 }

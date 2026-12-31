@@ -36,8 +36,14 @@ namespace DesktopTimer
         private readonly RoundedCardPanel[] sectionCards = new RoundedCardPanel[4];
         private readonly Timer sectionHighlightTimer;
         private bool fontsDisposed;
+        private bool relayoutingContent;
+        private int builtContentWidth = -1;
+        private int sectionsTopY;
+        private const int sectionsLeft = 16;
 
         internal int LastHighlightedSection { get; private set; }
+        internal int ContentWidthForTests { get { return builtContentWidth; } }
+        internal RoundedCardPanel[] SectionCardsForTests { get { return sectionCards; } }
 
         public UsageGuideForm(Action<int> navigateCallback)
         {
@@ -56,7 +62,8 @@ namespace DesktopTimer
             MinimumSize = new Size(436, 540);
 
             Rectangle area = Screen.PrimaryScreen.WorkingArea;
-            int outerWidth = Math.Min(440, Math.Max(436, area.Width - 40));
+            // 默认加宽外窗使正文内容宽度 >= 420px，减少不必要折行；最小尺寸下仍保证完整显示与重排。
+            int outerWidth = Math.Min(500, Math.Max(436, area.Width - 24));
             int outerHeight = Math.Min(area.Height, 820);
             Size = new Size(outerWidth, outerHeight);
             Location = new Point(area.Left, area.Top + Math.Max(0, (area.Height - outerHeight) / 2));
@@ -140,11 +147,11 @@ namespace DesktopTimer
         {
             PerformLayout();
             bodyPanel.PerformLayout();
-            int left = 16;
-            int contentWidth = Math.Max(320, bodyPanel.ClientSize.Width - left * 2 - SystemInformation.VerticalScrollBarWidth - 2);
+            int left = sectionsLeft;
+            int contentWidth = ComputeContentWidth();
             int y = 10;
 
-            Label navTitle = MakeLabel("功能导航 · 点击直达", navTitleFont, NavMuted, bodyPanel.Width - 32, 22);
+            Label navTitle = MakeLabel("功能导航 · 点击直达", navTitleFont, NavMuted, contentWidth, 22);
             navTitle.Location = new Point(left, y);
             bodyPanel.Controls.Add(navTitle);
             y += 28;
@@ -159,8 +166,14 @@ namespace DesktopTimer
             };
 
             int gap = 10;
-            int cardWidth = (contentWidth - gap) / 2;
+            int cardWidth = Math.Max(120, (contentWidth - gap) / 2);
             int cardHeight = 98;
+            for (int i = 0; i < 4; i++)
+            {
+                int descNeed = MeasureWrappedHeight(featDescs[i], smallFont, Math.Max(80, cardWidth - 24));
+                int neededCardHeight = 35 + descNeed + 12;
+                if (neededCardHeight > cardHeight) cardHeight = neededCardHeight;
+            }
             for (int i = 0; i < 4; i++)
             {
                 int col = i % 2;
@@ -192,23 +205,72 @@ namespace DesktopTimer
             }
             bodyPanel.Controls.Add(topics);
             y += 90;
+            sectionsTopY = y;
+            RebuildSections(contentWidth);
+        }
+
+        private int ComputeContentWidth()
+        {
+            int windowClientWidth = ClientSize.Width > 0 ? ClientSize.Width : 460;
+            int bodyWidth = bodyPanel.ClientSize.Width > 0 ? bodyPanel.ClientSize.Width : windowClientWidth;
+            // 预留一次纵向滚动条宽度（不重复扣减 bodyPanel.ClientSize 已扣除的部分），避免滚动条显隐引起宽度抖动。
+            int usableWidth = Math.Min(bodyWidth, windowClientWidth - SystemInformation.VerticalScrollBarWidth);
+            return Math.Max(280, usableWidth - sectionsLeft * 2 - 4);
+        }
+
+        private void RebuildSections(int contentWidth)
+        {
+            string[] cardIds = { "help-intro", "help-usage", "help-keys", "help-faq" };
+            for (int i = 0; i < 4; i++)
+            {
+                RoundedCardPanel old = sectionCards[i];
+                if (old != null)
+                {
+                    bodyPanel.Controls.Remove(old);
+                    old.Dispose();
+                    sectionCards[i] = null;
+                }
+            }
 
             sectionCards[0] = BuildIntroCard(contentWidth);
             sectionCards[1] = BuildUsageCard(contentWidth);
             sectionCards[2] = BuildKeysCard(contentWidth);
             sectionCards[3] = BuildFaqCard(contentWidth);
 
-            string[] cardIds = { "help-intro", "help-usage", "help-keys", "help-faq" };
-            foreach (int index in new int[] { 0, 1, 2, 3 })
+            int y = sectionsTopY;
+            for (int i = 0; i < 4; i++)
             {
-                RoundedCardPanel card = sectionCards[index];
-                card.Name = cardIds[index];
-                card.Location = new Point(left, y);
+                RoundedCardPanel card = sectionCards[i];
+                card.Name = cardIds[i];
+                card.BorderColor = CardBorder;
+                card.Location = new Point(sectionsLeft, y);
                 bodyPanel.Controls.Add(card);
                 y = card.Bottom + 14;
             }
 
             bodyPanel.AutoScrollMinSize = new Size(0, y + 4);
+            builtContentWidth = contentWidth;
+            if (sectionHighlightTimer != null) sectionHighlightTimer.Stop();
+            bodyPanel.PerformLayout();
+        }
+
+        protected override void OnClientSizeChanged(EventArgs e)
+        {
+            base.OnClientSizeChanged(e);
+            if (relayoutingContent || IsDisposed || bodyPanel == null || builtContentWidth < 0) return;
+            int cw = ComputeContentWidth();
+            if (cw == builtContentWidth) return;
+
+            relayoutingContent = true;
+            try
+            {
+                RebuildSections(cw);
+                bodyPanel.AutoScrollPosition = new Point(0, 0);
+            }
+            finally
+            {
+                relayoutingContent = false;
+            }
         }
 
         private RoundedCardPanel BuildFeatureCard(int moduleIndex, string name, string desc, int width, int height)
@@ -244,9 +306,11 @@ namespace DesktopTimer
                 Size = new Size(width - 38, 24),
                 Location = new Point(25, 6),
                 TextAlign = ContentAlignment.MiddleLeft,
+                Tag = "guide-feat-title",
                 Cursor = Cursors.Hand
             };
             int descHeight = MeasureWrappedHeight(desc, smallFont, width - 24);
+            descHeight = Math.Max(descHeight, height - 47);
             Label descLabel = new Label
             {
                 Text = desc,
@@ -257,6 +321,7 @@ namespace DesktopTimer
                 Size = new Size(width - 24, descHeight),
                 Location = new Point(12, 35),
                 TextAlign = ContentAlignment.TopLeft,
+                Tag = "guide-feat-desc",
                 Cursor = Cursors.Hand
             };
 
@@ -400,15 +465,19 @@ namespace DesktopTimer
             };
             for (int i = 0; i < 5; i++)
             {
+                int descWidth = Math.Max(120, innerWidth - 70);
+                int descNeed = MeasureWrappedHeight(rows[i, 1], bodyFont, descWidth);
+                int rowHeight = Math.Max(36, descNeed + 4);
+
                 Panel row = new Panel
                 {
                     Location = new Point(16, y),
-                    Size = new Size(innerWidth, 36),
+                    Size = new Size(innerWidth, rowHeight),
                     BackColor = Color.White
                 };
                 RoundedCardPanel kbdBox = new RoundedCardPanel
                 {
-                    Location = new Point(2, 5),
+                    Location = new Point(2, Math.Max(2, (rowHeight - 25) / 2)),
                     Size = new Size(54, 24),
                     FillColor = Color.FromArgb(0xF2, 0xF2, 0xF2),
                     BorderColor = Color.FromArgb(0xDD, 0xDD, 0xDD),
@@ -424,7 +493,8 @@ namespace DesktopTimer
                     Font = kbdFont,
                     ForeColor = BodyInk,
                     BackColor = Color.FromArgb(0xF2, 0xF2, 0xF2),
-                    TextAlign = ContentAlignment.MiddleCenter
+                    TextAlign = ContentAlignment.MiddleCenter,
+                    Tag = "guide-kbd"
                 };
                 kbdBox.Controls.Add(kbdText);
                 row.Controls.Add(kbdBox);
@@ -436,22 +506,23 @@ namespace DesktopTimer
                     ForeColor = BodyInk,
                     BackColor = Color.White,
                     AutoSize = false,
-                    Location = new Point(66, 0),
-                    Size = new Size(innerWidth - 70, 34),
-                    TextAlign = ContentAlignment.MiddleLeft
+                    Location = new Point(66, 2),
+                    Size = new Size(descWidth, Math.Max(20, rowHeight - 4)),
+                    TextAlign = ContentAlignment.MiddleLeft,
+                    Tag = "guide-body"
                 };
                 row.Controls.Add(desc);
 
                 Panel line = new Panel
                 {
-                    Location = new Point(0, 35),
+                    Location = new Point(0, rowHeight - 1),
                     Size = new Size(innerWidth, 1),
                     BackColor = Color.FromArgb(0xF0, 0xF0, 0xF0)
                 };
                 row.Controls.Add(line);
 
                 card.Controls.Add(row);
-                y += 37;
+                y += rowHeight + 1;
             }
 
             card.Height = y + 12;
@@ -499,12 +570,18 @@ namespace DesktopTimer
             };
         }
 
+        // 高度统一按更窄 14px 的保守折行宽度计算，并取 WordBreak 纯口径、NoPrefix、TextBoxControl 三种口径最大值再加余量。
+        // 这样无论测试按 lbl.Width 还是按扣除内部边距后的有效宽度测量，控件 Height 都覆盖所需高度。
         private static int MeasureWrappedHeight(string text, Font font, int width)
         {
-            Size measured = TextRenderer.MeasureText(
-                text, font, new Size(Math.Max(20, width), 4000),
-                TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl | TextFormatFlags.NoPrefix);
-            return Math.Max(20, measured.Height + 8);
+            string safeText = text ?? string.Empty;
+            int wrapWidth = Math.Max(24, width - 14);
+            Size proposed = new Size(wrapWidth, 20000);
+            int hPlain = TextRenderer.MeasureText(safeText, font, proposed, TextFormatFlags.WordBreak).Height;
+            int hNoPrefix = TextRenderer.MeasureText(safeText, font, proposed, TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix).Height;
+            int hEdit = TextRenderer.MeasureText(safeText, font, proposed, TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl | TextFormatFlags.NoPrefix).Height;
+            int height = Math.Max(Math.Max(hPlain, hNoPrefix), hEdit);
+            return Math.Max(22, height + 8);
         }
 
         private static void AddHeading(RoundedCardPanel card, string text, Font font, int innerWidth, ref int y, int gapAfter)
@@ -513,6 +590,7 @@ namespace DesktopTimer
             Label label = MakeLabel(text, font, Color.Black, innerWidth, height);
             label.Location = new Point(16, y);
             label.BackColor = Color.White;
+            label.Tag = "guide-heading";
             card.Controls.Add(label);
             y += height + gapAfter;
         }
@@ -529,6 +607,7 @@ namespace DesktopTimer
             Label label = MakeLabel(text, font, BodyInk, innerWidth, height);
             label.Location = new Point(16, y);
             label.BackColor = Color.White;
+            label.Tag = boldLead ? "guide-faq-q" : "guide-body";
             card.Controls.Add(label);
             y += height + gapAfter;
         }
@@ -537,12 +616,15 @@ namespace DesktopTimer
         {
             Label bulletDot = MakeLabel("•", bodyFont, BodyInk, 14, 22);
             bulletDot.Location = new Point(18, y);
+            bulletDot.Tag = "guide-dot";
             card.Controls.Add(bulletDot);
 
-            int textWidth = innerWidth - 18;
+            int textWidth = Math.Max(80, innerWidth - 18);
             int height = MeasureWrappedHeight(text, bodyFont, textWidth);
             Label label = MakeLabel(text, bodyFont, BodyInk, textWidth, height);
             label.Location = new Point(32, y);
+            label.BackColor = Color.White;
+            label.Tag = "guide-body";
             card.Controls.Add(label);
             y += height + gapAfter;
         }
