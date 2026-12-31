@@ -1,4 +1,4 @@
-# 一键编译桌面计时器（使用 Windows 自带的 .NET Framework C# 编译器）
+﻿# 一键编译桌面计时器（使用 Windows 自带的 .NET Framework C# 编译器）
 $ErrorActionPreference = 'Stop'
 $projectDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $compiler = "$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
