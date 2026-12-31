@@ -1,0 +1,10 @@
+# Visual Studio / .NET 构建产物
+bin/
+obj/
+.vs/
+*.user
+*.pdb
+
+# 系统文件
+Thumbs.db
+Desktop.ini

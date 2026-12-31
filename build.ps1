@@ -1,0 +1,18 @@
+# 一键编译桌面计时器（使用 Windows 自带的 .NET Framework C# 编译器）
+$ErrorActionPreference = 'Stop'
+$projectDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$compiler = "$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+if (-not (Test-Path -LiteralPath $compiler)) {
+    $compiler = "$env:SystemRoot\Microsoft.NET\Framework\v4.0.30319\csc.exe"
+}
+
+& $compiler /nologo /target:winexe /platform:anycpu /optimize+ /codepage:65001 `
+    "/out:$projectDir\桌面计时器.exe" `
+    "/win32icon:$projectDir\桌面计时器.ico" `
+    /reference:System.dll /reference:System.Drawing.dll /reference:System.Windows.Forms.dll `
+    "$projectDir\DesktopTimer.cs"
+
+if ($LASTEXITCODE -ne 0) {
+    throw "编译失败，退出码：$LASTEXITCODE"
+}
+Write-Host "编译成功：$projectDir\桌面计时器.exe" -ForegroundColor Green
