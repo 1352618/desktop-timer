@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>桌面计时器 · UI 设计稿（使用介绍卡片版）</title>
+<!-- UI 设计参考：https://stopwatch-online.com/zh-cn/ —— 纯黑底 / Inter 表格数字 / 绿色主按钮 / 白色12px圆角内容卡片 / 8色主题 -->
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap">
+<style>
+/* ===== 设计变量（8 主题，默认深色，与参考站一致） ===== */
+body{--bg:#000;--fg:#fff;--muted:#b0b0b0;--accent:#22a04a;--card:#111;--border:#2e2e2e;--input:#161616;--btn2:#3a3a3a;--btn2fg:#e5e5e5;}
+body[data-theme="light"]{--bg:#f6f6f6;--fg:#111;--muted:#666;--card:#fff;--border:#e5e5e5;--input:#fff;--btn2:#e8e8e8;--btn2fg:#333;}
+body[data-theme="red"]{--bg:#fdf3f3;--fg:#201414;--muted:#9a7b7b;--accent:#d9484d;--card:#ffffff;--border:#f0dcdc;--input:#ffffff;--btn2:#f7e6e6;--btn2fg:#5c3a3a;}
+body[data-theme="cyan"]{--bg:#eff9f9;--fg:#0f2225;--muted:#6d8f93;--accent:#0f96a1;--card:#ffffff;--border:#d5ecec;--input:#ffffff;--btn2:#e2f2f2;--btn2fg:#2f5a5e;}
+body[data-theme="blue"]{--bg:#f0f5fc;--fg:#131c2e;--muted:#71809c;--accent:#3573e0;--card:#ffffff;--border:#dbe6f6;--input:#ffffff;--btn2:#e4edfa;--btn2fg:#33507e;}
+body[data-theme="purple"]{--bg:#f6f2fb;--fg:#1d152b;--muted:#867a9c;--accent:#7c52d8;--card:#ffffff;--border:#e7ddf4;--input:#ffffff;--btn2:#efe7f9;--btn2fg:#54407c;}
+body[data-theme="green"]{--bg:#f1faf3;--fg:#122417;--muted:#6f9079;--accent:#22964c;--card:#ffffff;--border:#dceede;--input:#ffffff;--btn2:#e3f4e8;--btn2fg:#2f5c3c;}
+body[data-theme="slate"]{--bg:#f3f5f8;--fg:#1c2530;--muted:#75808f;--accent:#5c7189;--card:#ffffff;--border:#dfe4ea;--input:#ffffff;--btn2:#e8ecf1;--btn2fg:#425062;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--fg);font-family:'Inter','Noto Sans SC',system-ui,-apple-system,sans-serif;font-size:16px;min-height:100vh;transition:background .25s,color .25s;}
+button{font-family:inherit;cursor:pointer;}
+/* ===== 顶栏：左上角使用介绍卡片 + 右侧主题/语言 ===== */
+.topbar{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:12px 16px;z-index:50;pointer-events:none;}
+.topbar>*{pointer-events:auto;}
+.usage-card{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 14px;color:var(--fg);text-align:left;transition:border-color .2s,transform .15s;max-width:270px;}
+.usage-card:hover{border-color:var(--accent);transform:translateY(-1px);}
+.usage-card .uc-icon{flex:0 0 auto;width:34px;height:34px;border-radius:9px;background:var(--accent);display:flex;align-items:center;justify-content:center;}
+.usage-card .uc-icon svg{width:19px;height:19px;fill:#fff;}
+.usage-card .uc-text{display:flex;flex-direction:column;line-height:1.3;}
+.usage-card .uc-text strong{font-size:14px;font-weight:600;}
+.usage-card .uc-text small{font-size:11.5px;color:var(--muted);}
+.usage-card .uc-arrow{color:var(--muted);font-size:18px;margin-left:2px;}
+.top-right{display:flex;align-items:center;gap:12px;padding-top:6px;}
+.theme-dots{display:flex;gap:7px;align-items:center;}
+.theme-dot{width:18px;height:18px;border-radius:50%;border:2px solid transparent;padding:0;outline:1px solid rgba(128,128,128,.35);}
+.theme-dot.active{border-color:var(--fg);}
+.lang-pill{border:1px solid var(--fg);border-radius:6px;padding:3px 9px;font-size:12px;font-weight:600;color:var(--fg);background:transparent;}
+/* ===== 主工具区 ===== */
+main{padding:118px 16px 40px;display:flex;flex-direction:column;align-items:center;gap:22px;}
+.module-tabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;}
+.module-tab{border:none;background:transparent;color:var(--muted);font-size:15px;font-weight:500;padding:8px 18px;border-radius:999px;transition:.2s;}
+.module-tab.active{background:var(--fg);color:var(--bg);font-weight:600;}
+.module-tab.flash{box-shadow:0 0 0 3px var(--accent);}
+.display{font-size:clamp(56px,11vw,92px);font-weight:500;letter-spacing:-2px;font-variant-numeric:tabular-nums;line-height:1.05;text-align:center;}
+.status{color:var(--muted);font-size:14px;min-height:20px;text-align:center;}
+.btn-row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;}
+.btn{border:none;border-radius:6px;height:46px;padding:0 34px;font-size:16px;font-weight:500;color:#fff;background:var(--accent);transition:filter .15s;}
+.btn:hover{filter:brightness(1.1);}
+.btn.secondary{background:var(--btn2);color:var(--btn2fg);}
+.btn:disabled{background:#565656;color:#bcbcbc;cursor:not-allowed;filter:none;}
+.panel{display:none;flex-direction:column;align-items:center;gap:16px;width:100%;max-width:640px;}
+.panel.show{display:flex;}
+.ctrl-row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;align-items:flex-end;}
+.field{display:flex;flex-direction:column;align-items:center;gap:5px;}
+.field label{font-size:12.5px;color:var(--muted);}
+.field input[type=number],.field input[type=time],.field input[type=text]{background:var(--input);border:1px solid var(--border);color:var(--fg);border-radius:8px;height:42px;padding:0 10px;font-size:16px;font-family:inherit;font-variant-numeric:tabular-nums;text-align:center;}
+.field input[type=number]{width:76px;}
+.field input[type=time]{width:120px;}
+.field input[type=text]{width:220px;text-align:left;}
+.field input:disabled{opacity:.45;}
+.presets{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;}
+.preset{border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:999px;padding:7px 16px;font-size:13.5px;transition:.2s;}
+.preset:hover{border-color:var(--accent);color:var(--accent);}
+.check{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:14px;}
+.check input{width:16px;height:16px;accent-color:var(--accent);}
+/* 计圈记录：深色卡片，最快绿/最慢红（参考站规则） */
+.laps-card{width:100%;max-width:560px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 18px;display:none;}
+.laps-card.show{display:block;}
+.laps-card h3{font-size:14px;font-weight:600;color:var(--muted);margin-bottom:8px;}
+.laps-card table{width:100%;border-collapse:collapse;font-size:14.5px;font-variant-numeric:tabular-nums;}
+.laps-card td,.laps-card th{padding:6px 4px;text-align:left;border-bottom:1px solid var(--border);}
+.laps-card th{color:var(--muted);font-weight:500;font-size:12.5px;}
+.laps-card tr.fastest td{color:#22a04a;}
+.laps-card tr.slowest td{color:#e5484d;}
+/* ===== 使用介绍抽屉：白色内容卡片体系（参考站 content-card） ===== */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .25s;z-index:90;}
+.overlay.open{opacity:1;pointer-events:auto;}
+.drawer{position:fixed;top:0;left:0;bottom:0;width:min(430px,94vw);background:#fff;color:#111;z-index:100;transform:translateX(-102%);transition:transform .28s ease;display:flex;flex-direction:column;box-shadow:4px 0 24px rgba(0,0,0,.35);}
+.drawer.open{transform:translateX(0);}
+.drawer-head{display:flex;justify-content:space-between;align-items:center;padding:18px 20px 12px;border-bottom:1px solid #eee;}
+.drawer-head h2{font-size:20px;font-weight:700;color:#000;}
+.drawer-close{border:none;background:#f2f2f2;border-radius:8px;width:34px;height:34px;font-size:17px;color:#333;}
+.drawer-body{overflow-y:auto;padding:16px 20px 28px;flex:1;}
+.nav-title{font-size:13px;font-weight:600;color:#888;margin:4px 0 10px;letter-spacing:.5px;}
+.feat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+.feat-card{border:1px solid #e5e5e5;background:#fafafa;border-radius:12px;padding:12px;text-align:left;transition:.2s;display:flex;flex-direction:column;gap:4px;}
+.feat-card:hover{border-color:#22a04a;background:#f2faf4;}
+.feat-card .fc-name{font-size:15px;font-weight:600;color:#000;display:flex;align-items:center;gap:7px;}
+.feat-card .fc-name .dot{width:8px;height:8px;border-radius:50%;background:#22a04a;}
+.feat-card .fc-desc{font-size:12.5px;color:#666;line-height:1.5;}
+.topic-links{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px;}
+.topic-link{border:1px solid #e5e5e5;background:#fff;border-radius:999px;padding:6px 14px;font-size:13px;color:#333;}
+.topic-link:hover{border-color:#22a04a;color:#22a04a;}
+.content-card{background:#fff;border:1px solid #e5e5e5;border-radius:12px;padding:18px 16px;margin-bottom:16px;}
+.content-card h2{font-size:22px;font-weight:600;color:#000;margin-bottom:14px;}
+.content-card h3{font-size:16px;font-weight:600;color:#000;margin:14px 0 8px;}
+.content-card p{color:#333;font-size:15px;line-height:1.7;margin-bottom:12px;}
+.content-card ul{padding-left:20px;color:#333;font-size:15px;line-height:1.7;}
+.content-card li{margin-bottom:6px;}
+.content-card strong{color:#333;font-weight:700;}
+.content-card code{background:#f2f2f2;border-radius:5px;padding:1px 6px;font-size:13.5px;color:#333;}
+.keys-table{width:100%;border-collapse:collapse;font-size:14.5px;color:#333;}
+.keys-table td{padding:7px 4px;border-bottom:1px solid #f0f0f0;}
+.keys-table kbd{background:#f2f2f2;border:1px solid #ddd;border-bottom-width:2px;border-radius:5px;padding:2px 8px;font-family:inherit;font-size:13px;}
+/* ===== 提醒通知：单例白卡 + 停止按钮 ===== */
+.toast{position:fixed;top:18px;left:50%;transform:translate(-50%,-140%);background:#fff;color:#111;border-radius:12px;padding:16px 20px;z-index:120;display:flex;align-items:center;gap:16px;box-shadow:0 8px 30px rgba(0,0,0,.4);transition:transform .3s;max-width:92vw;}
+.toast.show{transform:translate(-50%,0);}
+.toast .t-text strong{display:block;font-size:15.5px;color:#000;}
+.toast .t-text span{font-size:13.5px;color:#555;}
+.toast .t-stop{border:none;background:#22a04a;color:#fff;border-radius:6px;padding:9px 18px;font-size:14px;font-weight:500;white-space:nowrap;}
+footer{padding:34px 20px 26px;text-align:center;color:var(--muted);font-size:13px;border-top:1px solid var(--border);}
+@media (max-width:560px){.usage-card .uc-text small{display:none;}.usage-card{max-width:170px;}.feat-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body data-theme="dark">
+
+<!-- ===== 顶栏：左上角「使用介绍」卡片（新增设计） ===== -->
+<header class="topbar">
+  <button class="usage-card" id="usageCard" aria-haspopup="dialog" aria-controls="drawer">
+    <span class="uc-icon"><svg viewBox="0 0 24 24"><path d="M4 3h7a2 2 0 0 1 2 2v14a1.5 1.5 0 0 0-1.5-1.5H4zM20 3h-7a2 2 0 0 0-2 2v14a1.5 1.5 0 0 1 1.5-1.5H20z"/></svg></span>
+    <span class="uc-text"><strong>使用介绍</strong><small>整体介绍 · 使用说明 · 功能导航</small></span>
+    <span class="uc-arrow">›</span>
+  </button>
+  <div class="top-right">
+    <div class="theme-dots" id="themeDots" role="group" aria-label="选择主题"></div>
+    <span class="lang-pill">ZH-CN</span>
+  </div>
+</header>
+
+<!-- ===== 主工具区 ===== -->
+<main>
+  <nav class="module-tabs" id="moduleTabs">
+    <button class="module-tab active" data-module="sw">正计时</button>
+    <button class="module-tab" data-module="cd">倒计时</button>
+    <button class="module-tab" data-module="pomo">番茄钟</button>
+    <button class="module-tab" data-module="alarm">定时提醒</button>
+  </nav>
+  <div class="display" id="display" role="timer">00:00.00</div>
+  <div class="status" id="status">点「开始」或按空格键开始计时</div>
+
+  <!-- 正计时 -->
+  <section class="panel show" id="panel-sw">
+    <div class="btn-row">
+      <button class="btn secondary" id="swLap" disabled>计圈</button>
+      <button class="btn" id="swStart">开始</button>
+      <button class="btn secondary" id="swReset" disabled>重置</button>
+    </div>
+    <div class="laps-card" id="lapsCard">
+      <h3>计圈记录（最快绿色 · 最慢红色）</h3>
+      <table><thead><tr><th>圈数</th><th>本圈用时</th><th>总用时</th></tr></thead><tbody id="lapsBody"></tbody></table>
+    </div>
+  </section>
+
+  <!-- 倒计时 -->
+  <section class="panel" id="panel-cd">
+    <div class="presets" id="cdPresets">
+      <button class="preset" data-min="1">1 分钟</button>
+      <button class="preset" data-min="5">5 分钟</button>
+      <button class="preset" data-min="10">10 分钟</button>
+      <button class="preset" data-min="25">25 分钟</button>
+      <button class="preset" data-min="45">45 分钟</button>
+    </div>
+    <div class="ctrl-row">
+      <div class="field"><input type="number" id="cdH" min="0" max="99" value="0"><label>小时</label></div>
+      <div class="field"><input type="number" id="cdM" min="0" max="59" value="5"><label>分钟</label></div>
+      <div class="field"><input type="number" id="cdS" min="0" max="59" value="0"><label>秒</label></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn" id="cdStart">开始</button>
+      <button class="btn secondary" id="cdReset">重置</button>
+    </div>
+  </section>
+
+  <!-- 番茄钟 -->
+  <section class="panel" id="panel-pomo">
+    <div class="ctrl-row">
+      <div class="field"><input type="number" id="pomoWork" min="1" max="180" value="25"><label>专注（分钟）</label></div>
+      <div class="field"><input type="number" id="pomoRest" min="1" max="60" value="5"><label>休息（分钟）</label></div>
+      <div class="field"><input type="number" id="pomoCycles" min="1" max="20" value="4"><label>轮数</label></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn" id="pomoStart">开始</button>
+      <button class="btn secondary" id="pomoReset">重置</button>
+    </div>
+  </section>
+
+  <!-- 定时提醒 -->
+  <section class="panel" id="panel-alarm">
+    <div class="ctrl-row">
+      <div class="field"><input type="time" id="alarmTime"><label>提醒时间（24小时制）</label></div>
+      <div class="field"><input type="text" id="alarmMsg" value="时间到了！"><label>提醒内容</label></div>
+      <label class="check"><input type="checkbox" id="alarmDaily">每天重复</label>
+    </div>
+    <div class="btn-row">
+      <button class="btn" id="alarmSet">启动定时</button>
+      <button class="btn secondary" id="alarmCancel">取消定时</button>
+    </div>
+  </section>
+</main>
+
+<footer>桌面计时器 UI 设计稿 · 视觉参考 stopwatch-online.com · 左上角「使用介绍」卡片与功能导航为新增设计</footer>
+
+<!-- ===== 使用介绍抽屉：原下滑长内容收进此处 ===== -->
+<div class="overlay" id="overlay"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-label="使用介绍">
+  <div class="drawer-head"><h2>使用介绍</h2><button class="drawer-close" id="drawerClose" aria-label="关闭">✕</button></div>
+  <div class="drawer-body" id="drawerBody">
+    <div class="nav-title">功能导航 · 点击直达</div>
+    <div class="feat-grid">
+      <button class="feat-card" data-module="sw"><span class="fc-name"><span class="dot"></span>正计时</span><span class="fc-desc">记录已经过的时间，精确到 0.1 秒，支持计圈</span></button>
+      <button class="feat-card" data-module="cd"><span class="fc-name"><span class="dot"></span>倒计时</span><span class="fc-desc">自定义时分秒与快捷预设，到点声音提醒</span></button>
+      <button class="feat-card" data-module="pomo"><span class="fc-name"><span class="dot"></span>番茄钟</span><span class="fc-desc">专注与休息自动轮换，完成全部轮数提醒</span></button>
+      <button class="feat-card" data-module="alarm"><span class="fc-name"><span class="dot"></span>定时提醒</span><span class="fc-desc">指定时刻弹窗响铃，支持每天重复</span></button>
+    </div>
+    <div class="topic-links">
+      <button class="topic-link" data-topic="help-intro">整体介绍</button>
+      <button class="topic-link" data-topic="help-usage">使用方法</button>
+      <button class="topic-link" data-topic="help-keys">键盘快捷键</button>
+      <button class="topic-link" data-topic="help-faq">常见问题</button>
+    </div>
+
+    <div class="content-card" id="help-intro">
+      <h2>整体介绍</h2>
+      <p>这是一个简洁轻量的桌面计时器，打开就能用，不用注册。包含<strong>正计时、倒计时、番茄钟、定时提醒</strong>四个模块，计时基于高精度单调时钟，最小化、切换窗口都不会走偏。</p>
+      <ul>
+        <li><strong>计时准确：</strong>按「结束时刻 − 当前时刻」计算剩余时间，系统对时、手动改时间都不影响倒计时。</li>
+        <li><strong>后台照常：</strong>最小化或收进托盘后计时与提醒照常工作，任务栏标题直接显示剩余时间。</li>
+        <li><strong>提醒有效：</strong>到点循环提示音 + 任务栏闪烁 + 置顶弹窗，一键停止。</li>
+        <li><strong>状态清晰：</strong>未开始 / 运行中 / 已暂停 / 已结束四种状态，按钮随状态启停，不会误操作。</li>
+        <li><strong>设置记忆：</strong>上次时长、主题与偏好自动保存，重开程序全部还原。</li>
+      </ul>
+    </div>
+
+    <div class="content-card" id="help-usage">
+      <h2>使用方法</h2>
+      <h3>正计时</h3>
+      <p>点<strong>开始</strong>或按<strong>空格键</strong>，从 00:00.00 起计。运行中点<strong>计圈</strong>（或按 <code>L</code>）记录每圈用时，最快一圈绿色、最慢一圈红色。空格暂停/继续，<code>R</code> 重置归零。</p>
+      <h3>倒计时</h3>
+      <p>先选快捷预设（1 / 5 / 10 / 25 / 45 分钟）或自定义时、分、秒，再点<strong>开始</strong>。运行中可暂停/继续；到点自动提醒。暂停时输入锁定，避免「改了值却按旧时间跑」。</p>
+      <h3>番茄钟</h3>
+      <p>设置专注、休息时长与轮数后开始，专注与休息自动轮换，每阶段结束提醒一次，完成全部轮数后停止并总结。</p>
+      <h3>定时提醒</h3>
+      <p>选择时刻、填写提醒内容，可勾选<strong>每天重复</strong>。时间早于当前时刻会自动安排到明天。到点弹窗并循环响铃，点「停止提醒」静音。</p>
+    </div>
+
+    <div class="content-card" id="help-keys">
+      <h2>键盘快捷键</h2>
+      <table class="keys-table">
+        <tr><td><kbd>空格</kbd></td><td>开始 / 暂停 / 继续</td></tr>
+        <tr><td><kbd>L</kbd></td><td>计圈（正计时运行中）</td></tr>
+        <tr><td><kbd>R</kbd></td><td>重置当前模块</td></tr>
+        <tr><td><kbd>F</kbd></td><td>切换全屏</td></tr>
+        <tr><td><kbd>Esc</kbd></td><td>退出全屏 / 关闭使用介绍</td></tr>
+      </table>
+    </div>
+
+    <div class="content-card" id="help-faq">
+      <h2>常见问题</h2>
+      <p><strong>最小化后计时还准吗？</strong><br>准。剩余时间按时刻差计算，窗口最小化、系统短暂卡顿都会自动校正。</p>
+      <p><strong>改了系统时间会影响倒计时吗？</strong><br>不会。倒计时与番茄钟使用单调时钟；只有「定时提醒」跟随系统时间，因为它本来就是「每天几点提醒」。</p>
+      <p><strong>关掉程序，设置还在吗？</strong><br>在。时长、主题与偏好保存在本机配置文件，重开自动还原。</p>
+      <p><strong>提醒没听到怎么办？</strong><br>到点会循环响铃最多 60 秒并闪烁任务栏；请确认系统未静音，或在设置中开启声音提醒。</p>
+    </div>
+  </div>
+</aside>
+
+<!-- ===== 单例提醒通知 ===== -->
+<div class="toast" id="toast"><div class="t-text"><strong id="toastTitle"></strong><span id="toastBody"></span></div><button class="t-stop" id="toastStop">停止提醒</button></div>
+
+<script>
+/* ===== 状态与工具 ===== */
+const $ = id => document.getElementById(id);
+const now = () => performance.now();
+const state = {
+  module: 'sw',
+  sw: {running:false, base:0, start:0, laps:[], lastLap:0},
+  cd: {running:false, remaining:300000, end:0},
+  pomo: {running:false, phase:'work', remaining:25*60000, end:0, done:0},
+  alarm: {target:null}
+};
+const pad = n => String(n).padStart(2,'0');
+function fmtHms(ms, tenths){
+  ms = Math.max(0, ms);
+  const h = Math.floor(ms/3600000), m = Math.floor(ms/60000)%60, s = Math.floor(ms/1000)%60;
+  const base = pad(h)+':'+pad(m)+':'+pad(s);
+  return tenths ? base+'.'+Math.floor(ms%1000/100) : base;
+}
+function fmtMs(ms){
+  const t = Math.ceil(Math.max(0,ms)/1000);
+  return pad(Math.floor(t/60))+':'+pad(t%60);
+}
+/* ===== 提醒：单例 + 循环音 ===== */
+let audioCtx=null, beepTimer=null, beepCount=0;
+function beep(){
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.frequency.value=880; o.type='sine';
+    g.gain.setValueAtTime(.0001,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.25,audioCtx.currentTime+.02);
+    g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+.4);
+    o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+.45);
+  }catch(e){}
+}
+function notify(title, body){
+  $('toastTitle').textContent=title; $('toastBody').textContent=body;
+  $('toast').classList.add('show');
+  clearInterval(beepTimer); beepCount=0; beep();
+  beepTimer=setInterval(()=>{ if(++beepCount>=50){stopNotify();return;} beep(); },1200);
+}
+function stopNotify(){ $('toast').classList.remove('show'); clearInterval(beepTimer); beepTimer=null; }
+$('toastStop').onclick=stopNotify;
+/* ===== 模块切换 ===== */
+function switchModule(m){
+  state.module=m;
+  document.querySelectorAll('.module-tab').forEach(t=>t.classList.toggle('active',t.dataset.module===m));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('show',p.id==='panel-'+m));
+  render();
+}
+document.querySelectorAll('.module-tab').forEach(t=>t.onclick=()=>switchModule(t.dataset.module));
+/* ===== 使用介绍抽屉 ===== */
+function openDrawer(){ $('drawer').classList.add('open'); $('overlay').classList.add('open'); }
+function closeDrawer(){ $('drawer').classList.remove('open'); $('overlay').classList.remove('open'); }
+$('usageCard').onclick=openDrawer;
+$('drawerClose').onclick=closeDrawer;
+$('overlay').onclick=closeDrawer;
+document.querySelectorAll('.feat-card').forEach(c=>c.onclick=()=>{
+  switchModule(c.dataset.module); closeDrawer();
+  const tab=document.querySelector('.module-tab[data-module="'+c.dataset.module+'"]');
+  tab.classList.add('flash'); setTimeout(()=>tab.classList.remove('flash'),1200);
+});
+document.querySelectorAll('.topic-link').forEach(l=>l.onclick=()=>{
+  const el=$(l.dataset.topic); if(el) el.scrollIntoView({behavior:'smooth',block:'start'});
+});
+/* ===== 主题（8 色，参考站） ===== */
+const themes=[['dark','#000000'],['light','#f6f6f6'],['red','#fca5a5'],['cyan','#67e8f9'],['blue','#93c5fd'],['purple','#c4b5fd'],['green','#86efac'],['slate','#cbd5e1']];
+themes.forEach(([name,color],i)=>{
+  const b=document.createElement('button');
+  b.className='theme-dot'+(i===0?' active':''); b.style.background=color; b.title=name; b.setAttribute('aria-label',name+'主题');
+  b.onclick=()=>{ document.body.dataset.theme=name; document.querySelectorAll('.theme-dot').forEach(d=>d.classList.remove('active')); b.classList.add('active'); };
+  $('themeDots').appendChild(b);
+});
+/* ===== 正计时 ===== */
+function swElapsed(){ return state.sw.base + (state.sw.running ? now()-state.sw.start : 0); }
+$('swStart').onclick=()=>{
+  const s=state.sw;
+  if(s.running){ s.base+=now()-s.start; s.running=false; }
+  else { s.start=now(); s.running=true; }
+  render();
+};
+$('swReset').onclick=()=>{ state.sw={running:false,base:0,start:0,laps:[],lastLap:0}; renderLaps(); render(); };
+$('swLap').onclick=()=>{
+  const s=state.sw; if(!s.running) return;
+  const total=swElapsed(); s.laps.push({lap:total-s.lastLap,total}); s.lastLap=total; renderLaps();
+};
+function renderLaps(){
+  const s=state.sw, card=$('lapsCard'), body=$('lapsBody');
+  card.classList.toggle('show',s.laps.length>0);
+  let fastest=-1,slowest=-1;
+  if(s.laps.length>=2){
+    let mn=Infinity,mx=-1;
+    s.laps.forEach((l,i)=>{ if(l.lap<mn){mn=l.lap;fastest=i;} if(l.lap>mx){mx=l.lap;slowest=i;} });
+  }
+  body.innerHTML=s.laps.map((l,i)=>'<tr class="'+(i===fastest?'fastest':i===slowest?'slowest':'')+'"><td>'+(i+1)+'</td><td>'+fmtHms(l.lap,true)+'</td><td>'+fmtHms(l.total,true)+'</td></tr>').join('');
+}
+/* ===== 倒计时 ===== */
+function cdInputsTotal(){ return ((+$('cdH').value||0)*3600+(+$('cdM').value||0)*60+(+$('cdS').value||0))*1000; }
+function cdSyncFromInputs(){ if(!state.cd.running && state.cd.remaining<=0){ state.cd.remaining=cdInputsTotal(); render(); } }
+['cdH','cdM','cdS'].forEach(id=>$(id).addEventListener('input',()=>{ if(!state.cd.running){ state.cd.remaining=cdInputsTotal(); render(); } }));
+document.querySelectorAll('#cdPresets .preset').forEach(p=>p.onclick=()=>{
+  if(state.cd.running) return;
+  const min=+p.dataset.min; $('cdH').value=0; $('cdM').value=min; $('cdS').value=0;
+  state.cd.remaining=min*60000; render();
+});
+$('cdStart').onclick=()=>{
+  const c=state.cd;
+  if(c.running){ c.remaining=Math.max(0,c.end-now()); c.running=false; }
+  else {
+    if(c.remaining<=0) c.remaining=cdInputsTotal();
+    if(c.remaining<=0){ notify('时间设置有误','倒计时必须大于 0 秒'); return; }
+    c.end=now()+c.remaining; c.running=true;
+  }
+  render();
+};
+$('cdReset').onclick=()=>{ state.cd.running=false; state.cd.remaining=cdInputsTotal(); render(); };
+/* ===== 番茄钟 ===== */
+function pomoCfg(){ return {work:(+$('pomoWork').value||25)*60000, rest:(+$('pomoRest').value||5)*60000, cycles:+$('pomoCycles').value||4}; }
+$('pomoStart').onclick=()=>{
+  const p=state.pomo, cfg=pomoCfg();
+  if(p.running){ p.remaining=Math.max(0,p.end-now()); p.running=false; }
+  else {
+    if(p.phase==='done'||p.remaining<=0){ p.phase='work'; p.done=0; p.remaining=cfg.work; }
+    p.end=now()+p.remaining; p.running=true;
+  }
+  render();
+};
+$('pomoReset').onclick=()=>{ const cfg=pomoCfg(); state.pomo={running:false,phase:'work',remaining:cfg.work,end:0,done:0}; render(); };
+function pomoFinishPhase(){
+  const p=state.pomo, cfg=pomoCfg();
+  if(p.phase==='work'){
+    p.done++;
+    if(p.done>=cfg.cycles){ p.phase='done'; p.remaining=0; p.running=false; notify('番茄钟完成','已完成全部 '+cfg.cycles+' 轮，辛苦了！'); render(); return; }
+    p.phase='rest'; p.remaining=cfg.rest; notify('专注结束','第 '+p.done+' 轮完成，休息片刻');
+  } else { p.phase='work'; p.remaining=cfg.work; notify('休息结束','开始下一轮专注'); }
+  p.end=now()+p.remaining; p.running=true; render();
+}
+/* ===== 定时提醒 ===== */
+$('alarmSet').onclick=()=>{
+  const v=$('alarmTime').value; if(!v){ notify('未设置时间','请先选择提醒时间'); return; }
+  const [h,m]=v.split(':').map(Number);
+  let t=new Date(); t.setHours(h,m,0,0);
+  if(t<=new Date()) t.setDate(t.getDate()+1);
+  state.alarm.target=t; render();
+};
+$('alarmCancel').onclick=()=>{ state.alarm.target=null; render(); };
+/* ===== 渲染循环 ===== */
+function render(){
+  const m=state.module, d=$('display'), st=$('status');
+  if(m==='sw'){
+    const s=state.sw;
+    d.textContent=fmtHms(swElapsed(),true);
+    $('swStart').textContent=s.running?'暂停':(s.base>0?'继续':'开始');
+    $('swLap').disabled=!s.running; $('swReset').disabled=s.running||s.base===0;
+    st.textContent=s.running?'计时中 · 空格暂停 / L 计圈':(s.base>0?'已暂停 · 空格继续':'点「开始」或按空格键开始计时');
+  } else if(m==='cd'){
+    const c=state.cd;
+    d.textContent=fmtHms(c.running?Math.max(0,c.end-now()):c.remaining,false);
+    $('cdStart').textContent=c.running?'暂停':(c.remaining>0&&c.remaining<cdInputsTotal()?'继续':'开始');
+    ['cdH','cdM','cdS'].forEach(id=>$(id).disabled=c.running);
+    document.querySelectorAll('#cdPresets .preset').forEach(p=>p.disabled=c.running);
+    st.textContent=c.running?'倒计时进行中':(c.remaining<=0?'设置时长后点击开始':'已暂停 · 可继续');
+  } else if(m==='pomo'){
+    const p=state.pomo, cfg=pomoCfg();
+    d.textContent=fmtMs(p.running?Math.max(0,p.end-now()):p.remaining);
+    $('pomoStart').textContent=p.running?'暂停':(p.phase==='done'?'重新开始':'开始');
+    ['pomoWork','pomoRest','pomoCycles'].forEach(id=>$(id).disabled=p.running);
+    st.textContent=p.phase==='work'?'专注中 · 第 '+Math.min(p.done+1,cfg.cycles)+'/'+cfg.cycles+' 轮':p.phase==='rest'?'休息中 · 已完成 '+p.done+'/'+cfg.cycles+' 轮':'已完成全部 '+cfg.cycles+' 轮';
+  } else {
+    const a=state.alarm;
+    if(a.target){ const left=a.target-Date.now(); d.textContent=fmtHms(Math.max(0,left),false); st.textContent='下次提醒：'+a.target.toLocaleString('zh-CN',{hour12:false})+($('alarmDaily').checked?' · 每天重复':''); }
+    else { d.textContent='--:--:--'; st.textContent='尚未设置定时提醒'; }
+  }
+}
+setInterval(()=>{
+  const c=state.cd, p=state.pomo, a=state.alarm;
+  if(c.running && now()>=c.end){ c.running=false; c.remaining=0; notify('倒计时结束','设定的时间已经到了'); }
+  if(p.running && now()>=p.end){ pomoFinishPhase(); }
+  if(a.target && Date.now()>=a.target.getTime()){
+    const msg=$('alarmMsg').value.trim()||'时间到了！';
+    if($('alarmDaily').checked){ const t=new Date(a.target); while(t<=new Date()) t.setDate(t.getDate()+1); a.target=t; }
+    else a.target=null;
+    notify('定时提醒',msg);
+  }
+  render();
+},50);
+/* ===== 键盘快捷键（参考站：空格/L/R/F） ===== */
+document.addEventListener('keydown',e=>{
+  const tag=(e.target.tagName||'').toLowerCase();
+  if(tag==='input'||tag==='textarea'||tag==='select') return;
+  if(e.code==='Space'){ e.preventDefault(); ({sw:$('swStart'),cd:$('cdStart'),pomo:$('pomoStart'),alarm:$('alarmSet')})[state.module].click(); }
+  else if(e.key==='l'||e.key==='L'){ if(state.module==='sw') $('swLap').click(); }
+  else if(e.key==='r'||e.key==='R'){ ({sw:$('swReset'),cd:$('cdReset'),pomo:$('pomoReset'),alarm:$('alarmCancel')})[state.module].click(); }
+  else if(e.key==='f'||e.key==='F'){ if(document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(()=>{}); }
+  else if(e.key==='Escape'){ closeDrawer(); }
+});
+render();
+</script>
+</body>
+</html>
