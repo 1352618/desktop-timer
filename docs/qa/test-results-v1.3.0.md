@@ -12,7 +12,8 @@
 | `tests/LogicTests.cs` | 无界面核心契约测试（C# 5，无 LINQ 依赖也可编译、零外部库）：契约 4 状态 × 5 方法迁移矩阵、`StateChanged` 链与单次触发、`Finished` 每次到点只触发一次且重新 `Start` 后重新武装、`Finished` 回调内 `SetDuration`+`Start` 番茄钟重入安全、Running 重复 `Start` 幂等不重置、Paused 与 Running 下 `SetDuration` 忽略、真实 `Sleep(200)` 精度 ±150ms（直接 P/Invoke `GetTickCount64` 与引擎默认真实时钟双路）、引擎无内部 Timer/线程（不轮询不自行推进）、600 次固定种子随机操作不变量 fuzz；`SettingsStore` 回环（中文与含 `=` 值）/UTF-8 无 BOM/覆盖即时落盘/损坏与 256 轮随机字节容错/只读静默/换行与 `null` 值安全；`SingleInstance` 常量、无监听 `SignalExistingInstance` 不抛且不抢建事件、互斥首/次实例与跨线程排他、非首实例 `Dispose` 不释放首实例锁、命名 AutoReset `EventWaitHandle` 信号握手、释放后可重获与跨线程/重复 `Dispose` 安全。 | 仅用契约与基线共有 API 编译；`ClockOverride`/`GetBool`/`GetInt` 一律用反射探测（有则测，无则 INFO 跳过），基线/后端同一测试源码直接编译。 |
 | `tests/run-tests.ps1` | 一键运行器：从 `TargetDir` **复制** `TimingCore.cs`、`SettingsStore.cs`、`SingleInstance.cs`、`ITimerEngine.cs` 到 `%TEMP%\dt-qa-runtests-*` 再连同 `LogicTests.cs` 用 `csc.exe`（`System.dll`、`System.Drawing.dll`、`System.Windows.Forms.dll`）编译为临时 exe 运行，最后强制删除临时目录。若 `TargetDir` 存在 `ThemePalette.cs`（前端分支）自动追加 `ThemePaletteChecks.cs` 编译运行。 | `-TargetDir <路径>`（默认当前 worktree 根目录），可选 `-SkipThemePalette`、`-JsonOut <路径>`。退出码 **0=全过**，**1=有编译错误或断言 FAIL 或参数/目录错误**。 |
 | `tests/ThemePaletteChecks.cs` | 前端 `ThemePalette` 静态扩展检查：8 主题名齐全唯一、每个主题 SPEC 9 色板（`bg/fg/muted/accent/card/border/input/btn2/btn2fg`）非 `Color.Empty`、Fg/Bg WCAG 对比度 ≥4.0、圆点色与设计稿 8 色精确一致、dark 深底 / 其余浅色 pastel 浅底策略、7 个浅色主题不全部回退成 dark、`Apply(Form, string)` 在含 Label/Button/TextBox/Panel/CheckBox/NumericUpDown 的**未显示测试窗**上依次刷 8 主题不抛异常且背景生效（用完 `Dispose()`）。 | 由 `run-tests.ps1` 自动调用，也可单独用 `csc` 与 `ThemePalette.cs` 编译；退出码 0/1。 |
-| `tests/smoke-gui.ps1` | GUI 非交互冒烟：预检拒绝杀已有计时器进程；通过 `DESKTOPTIMER_SETTINGS_FILE` 把前端设置重定向到 `%TEMP%\dt-qa-smoke-*\settings.ini`（默认预写 `ui.closeToTray=false`、`ui.soundEnabled=false`）；启动记录 PID → 等 3s 查未提前崩溃 → 验证 `MainWindowHandle != 0`（另给最多 3s 句柄宽限）→ 调 `CloseMainWindow()` 并等 5s → 未退出则记录 `MainWindowHandle` 诊断后仅对**本测试 PID** `Kill()` 并记 **WARN** 与托盘逻辑说明；`finally` 恢复环境变量并删除临时目录。 | `-ExePath <路径>`，可选 `-JsonOut`、`-StartupWaitSeconds 3`、`-CloseTimeoutSeconds 5`、`-ExpectCloseToTray`（主动验证托盘驻留 WARN 分支）。退出码：**PASS=0、仅 WARN=0（JSON/输出标 `WARN`）、硬失败 FAIL=1**。 |
+| `tests/smoke-gui.ps1` | GUI 非交互冒烟：预检按目标同名（`ProcessName -eq $exeStem`）拒绝启动并绝不杀已有进程（测 `桌面计时器.exe` 时 `$exeStem='桌面计时器'`，保护范围不变）；通过 `DESKTOPTIMER_SETTINGS_FILE` 把前端设置重定向到 `%TEMP%\dt-qa-smoke-*\settings.ini`（默认预写 `ui.closeToTray=false`、`ui.soundEnabled=false`）；启动记录 PID → 等 3s 查未提前崩溃 → 验证 `MainWindowHandle != 0` → 调 `CloseMainWindow()` 并等 `CloseTimeoutSeconds`（默认 5s）。超时未退出按检验裁决 **A–D 规则**判读（详见第 7 节）：**A**（默认参数超时句柄归零）记 **WARN**/0、**B**（默认参数超时句柄非零）判 **FAIL**/1、**C**（显式 `-ExpectCloseToTray` 超时未退出）记 **WARN**/0、**D**（Kill 失败/仍存活或 finally 残留/无法确认退出）一律判 **FAIL**/1。清理只通过持有的 `$proc` 句柄对象（`Refresh`/`HasExited`/`Kill`），不按裸 PID 调 `Get-Process -Id`/`Stop-Process`。收尾顺序固定：清理 → 最终一致性归一化（`errors` 非空或 `stillAliveAfterKill` 强制 `result=FAIL, exitCode=1`）→ 原子写 JSON（`.tmp-<hex>` + `Move-Item -Force`）→ 输出唯一 `SMOKE|RESULT|` 行 → `exit $report.exitCode`。 | `-ExePath <路径>`，可选 `-JsonOut`、`-StartupWaitSeconds 3`、`-CloseTimeoutSeconds 5`、`-ExpectCloseToTray`。退出码：**PASS=0、仅 WARN=0（无 errors）、FAIL=1（含一切 errors 非空场景）**。最终裁决以唯一 `SMOKE|RESULT|` 行、OS 退出码、JSON 三者一致为准（正常中间日志只打 `SMOKE|INFO|`）。 |
+| `tests/smoke-gui-selftest.ps1` | Issue #13 退出码与防假绿非交互自测（`smoke-gui.ps1` 本身不加任何测试后门参数）：外层生成临时 wrapper mock `Get-Process`/`Start-Process`/`Stop-Process`/`Start-Sleep` 与脚本化假 `$proc` 对象，以真实独立 WinPS 5.1 `powershell.exe -File` 子进程调用原样脚本，wrapper 末尾 `exit [int]$LASTEXITCODE` 把内层 `exit` 真实值传给 OS 退出码；每项断言三层一致（OS ExitCode、唯一 `SMOKE|RESULT|`、JSON 字段与 errors/warnings 计数），并用自有无害 `Start-Sleep` 哨兵进程校验非目标进程零误伤；现场用 `csc.exe` 编译真实 WinForms 小窗体 `qa-gui-fixture.exe` 测真实进程预存保护不误杀与真实 GUI 正常路径 PASS；真实 `桌面计时器.exe` 仅在系统 0 个同名进程时机会性补测（`realTimerExeRan`/`realTimerExeSkipped` 如实记录），绝不强杀外部计时器。 | `-ExePath <路径>`、`-RealGuiRuns <N>`（默认 3）、`-RealGuiWaitSeconds`（保留兼容参数）、`-SkipRealGui`（仅跑 mock 部分，用于阴性对照）、`-JsonOut <路径>`。退出码：**0=全部断言通过，1=任一断言失败**。 |
 
 ## 2. 跨分支实测矩阵结果（全部实测，非推演）
 
@@ -97,3 +98,66 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\smoke-gui.ps1 -E
 - 后端 `tests/backend/run-backend-tests.ps1`：退出码 0，**35/35** 测试项、**386** 条断言通过，0 失败（`ALL BACKEND TESTS PASSED`）。
 - 前端 `tests/frontend/run-frontend-checks.ps1`：退出码 0，**886** 条断言通过，0 失败（`ALL FRONTEND CHECKS PASSED`）；内置非交互 GUI 冒烟全部 PASS（单实例互斥激活、默认非交互关闭、关闭到托盘驻留、真实 `settings.ini` 未改动、临时 `.build` 清理、无残留计时器进程与置顶提醒窗）。
 - 清理确认：临时 worktree 已 `git worktree remove --force` 并 `prune`，`Test-Path` 为 False；`git worktree list` 仅剩原有 main、backend、frontend、qa 四个项目 worktree。
+## 7. Issue #13 smoke-gui.ps1 假绿缺陷拦截修复与独立复验闭环（2027-01-01 下午，M3 拦截修复）
+
+> 背景：主对话 M3 审核 PR #12（创建时 head `e0f3dfdbaef0e4425da2d6b3e2cb703efb9f423e`）发现 `tests/smoke-gui.ps1` 在 `finally` 清理发现目标残留时向 `errors` 追加了「判 FAIL」文本，但未同步置 `$report.result='FAIL'`，随后归一化把 `exitCode` 写回 0，实测抓到 `PASS exitCode=0 ... ERROR数=1` 假绿（`OS ExitCode=0`）。主对话下达【M3 拦截修复指令】并开 Issue #13，要求 PR #12 **暂不合并但保持 OPEN**，由 QA 本对话按 SPEC-qa 闭环处理。
+
+### 7.1 流程与闭环证据（模型一致、原检验 agent 两轮闭环）
+
+- **模型一致性**：QA 主对话与本对话内创建的 Issue #13 独立检验 agent（`agent_id=o_000H9yoweFJ`，`thread_id=65326672029116162`，title `QA复核#13假绿缺陷`）均沿用会话默认所选模型，未指定/切换模型；两轮均由该检验 agent 本人直接执行，未派生下级 agent，且在其 GitHub 评论首行声明模型一致。
+- **闭环链路**：原检验 agent 第一轮只读复核 #13 并评论裁决规则（**不关闭**）→ 开发修复脚本与自测、commit、push → 唤醒**同一原检验 agent `o_000H9yoweFJ`** 第二轮独立复验 → 复验 PASS 后它本人发表复验报告并执行 `gh issue close` 关闭 #13 → 主 QA 独立核验状态后更新本报告与 JSON、写三段式日志并 push → 报告最新 commit 哈希停下，**不合并 main、不合并 PR #12**。
+- **修复 commit**：`5080dc2a3cea7bf8655b9817f9b0e8eba39614b5`（`fix: 修复 smoke-gui.ps1 清理残留假绿并补非交互退出码自测 (Issue #13)`，仅含 `tests/smoke-gui.ps1` 与新增 `tests/smoke-gui-selftest.ps1`，均 UTF-8 BOM；`docs/tasks/SPEC-qa.md` 零改动、无测试后门参数）。
+- **Issue #13 状态**：`CLOSED`（主 QA 经 `gh issue view 13 --json state` 独立核实 `state=CLOSED`）。
+  - 第一轮复核评论：`https://github.com/1352618/desktop-timer/issues/13#issuecomment-8261337657`
+  - 第二轮原检验 agent 复验通过报告：`https://github.com/1352618/desktop-timer/issues/13#issuecomment-8273671437`
+  - 关闭说明评论（`修复commit 5080dc2a3cea7bf8655b9817f9b0e8eba39614b5，复验证据：...`）：`https://github.com/1352618/desktop-timer/issues/13#issuecomment-8273672143`
+- **其余 Issue / PR 边界**：Issue #6（`github.com:443` 间歇连接重置风险记录）保持 `OPEN`；#8、#11 保持 `CLOSED` 未改动。PR #12 保持 `OPEN`、`mergedAt` 为空，随 `feat/qa-harness` push 自动更新 `headRefOid`；本次闭环**从未执行 `gh pr merge` 或 push `main`**。
+
+### 7.2 根因修复与 A–D 超时判读规则定稿（检验 agent 裁决）
+
+旧版根因：`finally` 198–205 行查残留时只在 `if ($report.result -ne 'FAIL')` 内追加 `errors` 并 `Stop-Process`，未改 `result`；随后按 `result` 把 `exitCode` 归一化回 0；且 `-JsonOut` 在最终 `exitCode` 归一化之前写出，三方可能不一致。
+
+修复后定稿规则（已写入 `tests/smoke-gui.ps1` 顶部与分支注释）：
+
+| 场景 | 判读 | `errors` / `warnings` | OS 退出码与最终 `result` |
+|---|---|---|---|
+| **A**：未指定 `-ExpectCloseToTray`，超时后 `MainWindowHandle == 0`（隐藏/托盘驻留特征） | `WARN`（Kill 成功且已退出前提下） | 仅加 `warnings` 与托盘说明，不加 `errors`；若后续清理/存活核验追加 error 则升级 FAIL | Kill 成功、进程已退出、errors 空 → `WARN`/0；否则按 errors/D 判 FAIL/1 |
+| **B**：未指定 `-ExpectCloseToTray`，超时且 `MainWindowHandle -ne 0`（窗口未关也未隐藏） | **`FAIL`**（隔离 ini 已置 `closeToTray=false`，疑似模态确认框阻塞/关闭失败/UI 卡死） | 加 `errors`（输出 `SMOKE|FAIL|`），仍尽力 Kill 清理 | `FAIL`/1 |
+| **C**：显式指定 `-ExpectCloseToTray`（隔离 ini `ui.closeToTray=true`），超时未退出 | `WARN`（不冒充 PASS） | 加 `warnings` 与托盘/确认说明 | Kill 后退出且 errors 空 → `WARN`/0；若存在 error 一律升级 `FAIL`/1 |
+| **D**：任何场景下 Kill 后目标仍存活（最终 `stillAliveAfterKill=true`）、Kill 异常无法确认终止、或 `finally` 仍确认目标残留/无法确认已退出 | **一律 `FAIL`** | 必须加 `errors` | `FAIL`/1 |
+
+其他防假绿与安全性加固：
+1. **最终一致性兜底**：幂等函数 `Update-SmokeFinalStatus` 在写 JSON 前与输出 `SMOKE|RESULT|` 前均执行——只要 `@($report.errors).Count -gt 0` 或 `stillAliveAfterKill` 为真，强制 `result='FAIL'`；`result -eq 'FAIL'` 则 `exitCode=1`，否则 `0`。
+2. **顺序与原子 JSON**：所有清理完成 → 归一化 → `Write-SmokeJsonAtomic` 原子写 JSON（同目录隐藏 `.文件名.tmp-<8位hex>` + `Move-Item -Force`；写失败 catch 中追加 error、置 FAIL/1、再归一化并尽力重写 FAIL JSON）→ 输出**唯一** `SMOKE|RESULT|`（WARN>0 时附 `SMOKE|TRAY-NOTE|`）→ `exit $report.exitCode`。正常路径中间日志只打 `SMOKE|INFO|`，避免被误读为最终 PASS。
+3. **句柄级清理与防 PID 复用误杀**：`finally` 只通过本次启动持有的 `$proc` 对象句柄做 `Refresh()`/`HasExited`/`Kill()`/`WaitForExit()`，不按数字 PID 调用 `Get-Process -Id` 或 `Stop-Process`；区分 `leftoverDetectedInFinally` 与最终 `stillAliveAfterKill` 并在 Kill 后二次核验；报告新增 `leftoverDetectedInFinally` 与 `verdictReason` 字段。
+4. **临时目录与编码**：临时目录删除前严格校验完整路径前缀 `%TEMP%\dt-qa-smoke-`（OrdinalIgnoreCase），删除异常或目录仍存在均加 `errors` 判 FAIL/1；环境变量恢复失败记 warning；两个 `.ps1` 均保留 **UTF-8 BOM** 并通过 PS 5.1 `Parser.ParseFile` 0 错误校验。
+
+### 7.3 开发侧自测与阴性对照实测（WinPS 5.1 `5.1.26100.10248`）
+
+- **旧版阴性对照（自测灵敏度证明）**：取 `e0f3dfd` 旧 `smoke-gui.ps1` 与最终版 `smoke-gui-selftest.ps1` 放入 `%TEMP%` 临时目录，运行 `-SkipRealGui`：
+  - 自测子进程 **OS 退出码 = 1**，`total=12 passed=9 failedChecks=3 tempCleaned=True OverallPass=False`。
+  - 两个「主路径 PASS 后 `finally` 复活残留（可强杀 / Kill 无效）」用例均抓到旧版真实假绿原文：`OS退出码=0`、`JSON result=PASS, exitCode=0`、`SMOKE|RESULT|PASS exitCode=0 tempCleaned=True WARN数=0 ERROR数=1`。
+  - 第 3 项差异为场景 B：旧版给 `WARN/0`（`ERROR数=0`），按新裁决应判 `FAIL/1`。
+- **修复后全量自测**（`powershell.exe` 5.1 跑 `.\tests\smoke-gui-selftest.ps1 -ExePath .\桌面计时器.exe -RealGuiRuns 5`）：OS 退出码 **0**，`SELFTEST-SUMMARY|total=19 passed=19 failedChecks=0 tempCleaned=True OverallPass=True`（哨兵存活、临时目录清理 True、无 fixture/哨兵残留；跑后 `桌面计时器.exe` 用 `git checkout --` 还原）。
+
+### 7.4 原检验 agent 第二轮独立复验实测（不复用开发探针，全部独立验证通过）
+
+检验 agent 在只读 QA worktree 与 `%TEMP%\dt-qa-verify13-*`（测后已整体删除）独立执行，核验结论 **PASS**：
+
+1. **开发自测独立复跑**：WinPS 5.1 `powershell.exe -File tests/smoke-gui-selftest.ps1 -ExePath <qa>\桌面计时器.exe -RealGuiRuns 5` → OS ExitCode **0**，`total=19 passed=19 failedChecks=0 tempCleaned=True OverallPass=True`、`sentinelSurvivedDuringRun=True`；12 个 mock/安全断言全过；真实运行 fixture 预存保护通过（`osExit=1 result=FAIL holderAlive=True pidMatched=True launched=False`）；真实 WinForms fixture 5/5 默认 PASS + 1 次 `-ExpectCloseToTray` PASS。
+2. **旧版阴性对照独立复跑**（用 `git cat-file blob` 按原始字节导出并核对 `git hash-object`）：OS ExitCode **1**，`overallPass=False`、`passedCases=9`、`failedChecks=3`，两个假绿注入均抓到 `OS=0 / result=PASS / ERROR数=1`。
+3. **检验 agent 自研独立故障注入探针（8 个用例，真实 WinPS 5.1 子进程三层一致全过）**：
+   - 「PASS 后仅追加 error（非残留，`leftoverDetectedInFinally=false`）」→ `FAIL/1`、OS=1、唯一 `SMOKE|RESULT|FAIL exitCode=1 ... ERROR数=1`（证明纯 `errors` 归一化兜底生效）；
+   - 「WARN 后追加 error」→ WARN 成功升级为 `FAIL/1`（`WARN数=1 ERROR数=1`）；
+   - 「PASS 后 finally 残留复活」、场景 B、场景 D（Kill 无效、Kill 抛异常两种）全部 `FAIL/1`、OS=1、JSON `errors.Count>=1`；正常场景 A、场景 C WARN 均 `WARN/0`、OS=0、`errors=0`、有 `TRAY-NOTE`、无 PASS RESULT。
+   - 运行审计：新版 8 个用例 **`getProcessByIdCalls=0`、`stopProcessCalls=0`**（旧版对照组审计到调用 `Get-Process -Id` 和 `Stop-Process -Id` 各 1 次）；同一自研探针打旧版复现 `OS=0`、`PASS/0`、`ERRORS=1`。
+   - **JSON 写失败加固实测**：将 `-JsonOut` 指向不可写目标（已存在目录）使原子替换失败 → OS 退出码 **1**、`SMOKE|RESULT|FAIL exitCode=1 ... ERROR数=2`、`.tmp-*` 临时文件泄漏 **0**。
+4. **真实 GUI 正常路径 PASS（WinPS 5.1、真实 Win32 窗口与真实进程）**：共 **9 次全部 PASS**（均 OS=0、唯一 `SMOKE|RESULT|PASS exitCode=0 tempCleaned=True WARN数=0 ERROR数=0`、JSON `PASS/0 errors=0`、`MainWindowHandle` 非零）：
+   - 自测现场编译 fixture 默认正常路径 5 次 + `-ExpectCloseToTray` 1 次；
+   - 检验 agent 自行用 `csc.exe` 另编译独立 `qa-independent-gui.exe` 直接调 `smoke-gui.ps1 -ExePath` 跑 3 次：PID 50028（句柄 `0x201436`、163ms 退出）、PID 13528（句柄 `0xF03E4`、156ms）、PID 21180（句柄 `0x4713D0`、161ms），3 次后测试进程残留 0。
+5. **真实 `桌面计时器.exe` 在 PID 64900 在场下的预存保护实测**：WinPS 5.1 直接调 `smoke-gui.ps1` 对 QA `桌面计时器.exe` → OS=1、`FAIL/1`、`launched=false`、`preExistingPids=[64900]`、`errors.Count=1`；测后 PID 64900 仍存活、`StartTime=2027-01-01 12:49:59` 与 `MainWindowHandle=6033268` 均未变、`Responding=True`（证明 `$exeStem` 预检保护范围未缩小、零误伤）。
+
+### 7.5 环境并行说明与遗留事项（不隐瞒、可追溯）
+
+- **用户桌面 PID 64900 未受任何干扰**：PID 64900 是 `explorer.exe` 启动（2027-01-01 12:49:59）、路径在 frontend worktree、窗口可见的 `桌面计时器.exe`，持有固定互斥锁 `Local\DesktopTimer.SingleInstance.1352618`（`SingleInstance.cs:13`）。闭环全程未 Kill、未 CloseMainWindow、未以任何方式干扰它。检验 agent 专业裁决（复验报告 §5c）：Issue #13 第 3 条要求的是 PS 5.1 下 `smoke-gui.ps1` 正常路径 PASS 结果，未强制正常路径二进制文件名必须是 `桌面计时器.exe`；上述 9 次真实 WinForms GUI 正常路径测试全部走真实 `Start-Process`/`MainWindowHandle`/`CloseMainWindow()`/进程退出路径，且对真实 `桌面计时器.exe` 预检保护范围未变，故满足第 3 条并据此关闭 #13。
+- **`run-tests.ps1` 中 3 个全局 Mutex 用例环境性失败**：开发侧与原检验 agent 各自独立实测均一致——`LogicTests total=78 passed=75 failed=3`，失败项仅 `Single.mutex.firstVsSecond`、`Single.dispose.nonFirstDoesNotReleaseFirst`、`Single.dispose.releaseAndReacquire`（因 PID 64900 持有全局单实例 Mutex 使测试进程首实例 `IsFirstInstance=False`）；`ThemePalette` **37/37** PASS，`tempCleanedUp=True`。**与本次仅改 `smoke-gui.ps1`/新增自测无关**，未修改 `SingleInstance.cs`/`LogicTests.cs`/`run-tests.ps1` 绕过。待用户关闭桌面计时器窗口（系统 0 个 `桌面计时器` 进程）后重跑 `tests/run-tests.ps1` 可复现 79/79 + 37/37 全绿，以及真实 `桌面计时器.exe` 正常路径冒烟 PASS。

@@ -299,5 +299,166 @@
       "tempWorktreeRemoved": true
     },
     "processesAfterAll": 0
+  },
+  "issue13SmokeFixClosure": {
+    "recordedAt": "2027-01-01 13:13:19",
+    "issueNumber": 13,
+    "issueUrl": "https://github.com/1352618/desktop-timer/issues/13",
+    "issueState": "CLOSED",
+    "closedAtUtc": "2027-01-01T05:10:03Z",
+    "baseCommitBeforeFix": "e0f3dfdbaef0e4425da2d6b3e2cb703efb9f423e",
+    "fixCommit": "5080dc2a3cea7bf8655b9817f9b0e8eba39614b5",
+    "fixCommitFiles": [
+      "tests/smoke-gui.ps1",
+      "tests/smoke-gui-selftest.ps1"
+    ],
+    "filesUtf8Bom": true,
+    "specQaUnchanged": true,
+    "noTestBackdoorParamsInSmokeScript": true,
+    "modelConsistentWithMainDialog": true,
+    "inspectorAgent": {
+      "agentId": "o_000H9yoweFJ",
+      "threadId": "65326672029116162",
+      "title": "QA复核#13假绿缺陷",
+      "originalInspectorReusedForRound2": true,
+      "spawnedSubAgents": false
+    },
+    "githubEvidence": {
+      "firstRoundReviewCommentUrl": "https://github.com/1352618/desktop-timer/issues/13#issuecomment-8261337657",
+      "secondRoundReverifyReportUrl": "https://github.com/1352618/desktop-timer/issues/13#issuecomment-8273671437",
+      "closeCommentUrl": "https://github.com/1352618/desktop-timer/issues/13#issuecomment-8273672143",
+      "closeCommentBody": "修复commit 5080dc2a3cea7bf8655b9817f9b0e8eba39614b5，复验证据：https://github.com/1352618/desktop-timer/issues/13#issuecomment-8273671437"
+    },
+    "rules": {
+      "scenarioA": "默认参数超时且 MainWindowHandle==0：WARN/0（warnings，无 errors；Kill 成功退出且 errors 为空）",
+      "scenarioB": "默认参数超时且 MainWindowHandle<>0：FAIL/1（加 errors，仍尽力 Kill）",
+      "scenarioC": "指定 -ExpectCloseToTray 超时未退出：WARN/0（不冒充 PASS；Kill 成功退出且 errors 为空，否则升级 FAIL/1）",
+      "scenarioD": "Kill 失败/仍存活或 finally 残留/无法确认退出：一律 FAIL/1（加 errors）",
+      "finalInvariant": "errors.Count>0 或 stillAliveAfterKill=true 强制 result=FAIL；FAIL 则 exitCode=1；清理->归一化->原子写JSON->唯一SMOKE|RESULT|->exit",
+      "midPathMarker": "SMOKE|INFO|",
+      "processCleanupScope": "仅通过持有的 $proc 句柄对象 Refresh/HasExited/Kill，不按裸 PID 调 Get-Process -Id/Stop-Process"
+    },
+    "devSelfTest": {
+      "negativeControlOldScript": {
+        "osExitCode": 1,
+        "total": 12,
+        "passed": 9,
+        "failedChecks": 3,
+        "overallPass": false,
+        "reproducedOldFalseGreen": "OS=0, JSON result=PASS exitCode=0, SMOKE|RESULT|PASS exitCode=0 tempCleaned=True WARN数=0 ERROR数=1 (both resurrect cases)",
+        "scenarioBDiff": "old WARN/0 vs new FAIL/1"
+      },
+      "positiveFixedScript": {
+        "powershellVersion": "5.1.26100.10248",
+        "realGuiRunsParam": 5,
+        "osExitCode": 0,
+        "total": 19,
+        "passed": 19,
+        "failedChecks": 0,
+        "tempDirCleanedUp": true,
+        "overallPass": true
+      }
+    },
+    "inspectorRound2IndependentEvidence": {
+      "verdict": "PASS",
+      "selftestRerun": {
+        "osExitCode": 0,
+        "total": 19,
+        "passed": 19,
+        "failedChecks": 0,
+        "overallPass": true,
+        "sentinelSurvived": true,
+        "realFixturePreGuardPass": true,
+        "realFixturePassRuns": 5,
+        "realFixtureTrayPassRuns": 1,
+        "realTimerExeRan": 0,
+        "realTimerExeSkipped": 5
+      },
+      "negativeControlRerun": {
+        "usedRawGitBlobBytes": true,
+        "hashObjectMatched": true,
+        "osExitCode": 1,
+        "total": 12,
+        "passed": 9,
+        "failedChecks": 3,
+        "overallPass": false
+      },
+      "independentProbe8Cases": {
+        "allThreeLayerConsistent": true,
+        "cases": [
+          "PASS后仅追加error->FAIL/1",
+          "PASS后finally残留复活->FAIL/1",
+          "WARN后追加error->FAIL/1 (WARN数=1 ERROR数=1)",
+          "场景B->FAIL/1",
+          "场景D Kill无效->FAIL/1",
+          "场景D Kill抛异常->FAIL/1",
+          "正常场景A->WARN/0",
+          "正常场景C->WARN/0"
+        ],
+        "getProcessByIdCalls": 0,
+        "stopProcessCalls": 0,
+        "oldScriptAuditGetProcessById": 1,
+        "oldScriptAuditStopProcess": 1
+      },
+      "jsonWriteFailureTest": {
+        "osExitCode": 1,
+        "resultLine": "SMOKE|RESULT|FAIL exitCode=1 tempCleaned=True WARN数=0 ERROR数=2",
+        "tmpFileLeak": 0
+      },
+      "realGuiNormalPathPass": {
+        "totalPassRuns": 9,
+        "allOsExit0": true,
+        "allJsonPassExit0Errors0": true,
+        "allMainWindowHandleNonZero": true,
+        "fixtureSelftestRuns": 6,
+        "inspectorOwnIndependentExeRuns": [
+          {
+            "pid": 50028,
+            "handle": "0x201436",
+            "closeExitMs": 163,
+            "osExit": 0
+          },
+          {
+            "pid": 13528,
+            "handle": "0xF03E4",
+            "closeExitMs": 156,
+            "osExit": 0
+          },
+          {
+            "pid": 21180,
+            "handle": "0x4713D0",
+            "closeExitMs": 161,
+            "osExit": 0
+          }
+        ]
+      },
+      "realTimerPreExistingGuardTest": {
+        "osExitCode": 1,
+        "result": "FAIL",
+        "launched": false,
+        "preExistingPids": [
+          64900
+        ],
+        "pid64900UntouchedAfter": true
+      },
+      "item3SatisfiedVerdict": "PASS: Issue #13 第3条未强制正常路径二进制文件名必须为桌面计时器.exe；9次真实WinForms GUI正常路径PASS加上真实桌面计时器.exe预存保护未缩小满足要求",
+      "mutexEnvironmentNote": "run-tests.ps1: LogicTests total=78 passed=75 failed=3 (仅 3 个 Single.mutex/Single.dispose 用例因用户 PID 64900 持有 Local\\DesktopTimer.SingleInstance.1352618 失败)，ThemePalette 37/37 PASS；与本次改动无关"
+    },
+    "externalProcessesAndBoundaries": {
+      "userDesktopPid64900": "explorer.exe 启动于 2027-01-01 12:49:59，frontend worktree exe，全程未 Kill、未 CloseMainWindow、未干扰",
+      "issue6State": "OPEN",
+      "issue8State": "CLOSED",
+      "issue11State": "CLOSED",
+      "pr12StateAtIssueClose": "OPEN",
+      "pr12Merged": false,
+      "mainNotMergedByQa": true,
+      "tempLeftoversAfterInspection": 0,
+      "leftoverWorktreesAfterInspection": 0
+    },
+    "docSync": {
+      "row15WarnRuleUpdatedToABCD": true,
+      "selftestScriptAddedToTable": true,
+      "section7Added": true
+    }
   }
 }
