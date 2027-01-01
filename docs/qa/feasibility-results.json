@@ -1,0 +1,407 @@
+{
+    "generatedAt":  "2026-12-31 20:47:45 +08:00",
+    "osVersion":  "Microsoft Windows NT 10.0.26300.0",
+    "os64Bit":  true,
+    "process64Bit":  true,
+    "powershellVersion":  "5.1.26100.10248",
+    "cscPath":  "C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe",
+    "cscVersionLine":  "Microsoft (R) Visual C# Compiler version 14.8.10001.0 for C# 5",
+    "cscSupportsLangVersionFlag":  true,
+    "ghPath":  "C:\\Program Files\\GitHub CLI\\gh.exe",
+    "ghVersion":  "gh version 2.108.0 (2026-12-16)",
+    "ghAuthOk":  true,
+    "ghAuthSummary":  "  ✓ Logged in to github.com account 1352618 (keyring) |   - Git operations protocol: https |   - Token scopes: \u0027gist\u0027, \u0027read:org\u0027, \u0027repo\u0027",
+    "positiveAssemblyReferences":  "mscorlib=4.0.0.0",
+    "probeAssemblyReferences":  "mscorlib=4.0.0.0, System.Windows.Forms=4.0.0.0, System.Drawing=4.0.0.0, System=4.0.0.0",
+    "probeExitCode":  0,
+    "syntaxMatrix":  [
+                         {
+                             "name":  "multi-file-basic-csharp5",
+                             "expected":  "compile-and-run(0)",
+                             "actual":  "compileExit=0, runExit=0",
+                             "pass":  true,
+                             "codes":  "",
+                             "firstError":  "",
+                             "note":  "partial class across 3 files, private set, ??, delegate, lambda, default/named args, Nullable, DllImport, string.Format, LINQ(List), Chinese literal"
+                         },
+                         {
+                             "name":  "string-interpolation-$()",
+                             "expected":  "REJECTED",
+                             "actual":  "REJECTED",
+                             "pass":  true,
+                             "codes":  "CS1056",
+                             "firstError":  "c:\\Users\\HW\\AppData\\Local\\Temp\\dt-qa-p1-48bdc72c\\syntax\\string_interpolation____\\Case.cs(3,111): error CS1056: 意外的字符“$”",
+                             "note":  "C# 6"
+                         },
+                         {
+                             "name":  "nameof-operator",
+                             "expected":  "REJECTED",
+                             "actual":  "REJECTED",
+                             "pass":  true,
+                             "codes":  "CS0103",
+                             "firstError":  "c:\\Users\\HW\\AppData\\Local\\Temp\\dt-qa-p1-48bdc72c\\syntax\\nameof_operator\\Case.cs(3,111): error CS0103: 当前上下文中不存在名称“nameof”",
+                             "note":  "C# 6"
+                         },
+                         {
+                             "name":  "null-conditional-?.",
+                             "expected":  "REJECTED",
+                             "actual":  "REJECTED",
+                             "pass":  true,
+                             "codes":  "CS1525,CS1003",
+                             "firstError":  "c:\\Users\\HW\\AppData\\Local\\Temp\\dt-qa-p1-48bdc72c\\syntax\\null_conditional___\\Case.cs(3,110): error CS1525: 无效的表达式项“.”",
+                             "note":  "C# 6"
+                         },
+                         {
+                             "name":  "null-conditional-element-?[]",
+                             "expected":  "REJECTED",
+                             "actual":  "REJECTED",
+                             "pass":  true,
+                             "codes":  "CS1525,CS1003,CS1002",
+                             "firstError":  "c:\\Users\\HW\\AppData\\Local\\Temp\\dt-qa-p1-48bdc72c\\syntax\\null_conditional_element____\\Case.cs(3,109): error CS1525: 无效的表达式项“[”",
+                             "note":  "C# 6"
+                         },
+                         {
+                             "name":  "null-coalescing-assign-??=",
+                             "expected":  "REJECTED",
+                             "actual":  "REJECTED",
+                             "pass":  true,
+                             "codes":  "CS1525,CS1002",
+                             "firstError":  "c:\\Users\\HW\\AppData\\Local\\Temp\\dt-qa-p1-48bdc72c\\syntax\\null_coalescing_assign____\\Case.cs(3,123): error CS1525: 无效的表达式项“=”",
+                             "note":  "C# 8"
+                         },
+                         {
+                             "name":  "expression-bodied-method-=\u003e",
+                             "expected":  "REJECTED",
+                             "actual":  "REJECTED",
+                             "pass":  true,
+                             "codes":  "CS1002,CS1519",
+                             "firstError":  "c:\\Users\\HW\\AppData\\Local\\Temp\\dt-qa-p1-48bdc72c\\syntax\\expression_bodied_method___\\Case.cs(3,96): error CS1002: 应输入 ;",
+                             "note":  "C# 6 method body (distinct from lambda =\u003e)"
+                         },
+                         {
+                             "name":  "expression-bodied-property-=\u003e",
+                             "expected":  "REJECTED",
+                             "actual":  "REJECTED",
+                             "pass":  true,
+                             "codes":  "CS1002",
+                             "firstError":  "c:\\Users\\HW\\AppData\\Local\\Temp\\dt-qa-p1-48bdc72c\\syntax\\expression_bodied_property___\\Case.cs(3,89): error CS1002: 应输入 ;",
+                             "note":  "C# 6 property body"
+                         },
+                         {
+                             "name":  "auto-property-initializer",
+                             "expected":  "REJECTED",
+                             "actual":  "REJECTED",
+                             "pass":  true,
+                             "codes":  "CS1519",
+                             "firstError":  "c:\\Users\\HW\\AppData\\Local\\Temp\\dt-qa-p1-48bdc72c\\syntax\\auto_property_initializer\\Case.cs(3,103): error CS1519: 类、结构或接口成员声明中的标记“=”无效",
+                             "note":  "C# 6"
+                         },
+                         {
+                             "name":  "getter-only-auto-property",
+                             "expected":  "REJECTED",
+                             "actual":  "REJECTED",
+                             "pass":  true,
+                             "codes":  "CS0840",
+                             "firstError":  "c:\\Users\\HW\\AppData\\Local\\Temp\\dt-qa-p1-48bdc72c\\syntax\\getter_only_auto_property\\Case.cs(3,91): error CS0840: “SynProbe.C.P.get”必须声明主体，因为它未标记为 abstract 或 extern。自动实现的属性必须同时定义 get 和 set 访问器。",
+                             "note":  "C# 6"
+                         },
+                         {
+                             "name":  "out-var-inline-declaration",
+                             "expected":  "REJECTED",
+                             "actual":  "REJECTED",
+                             "pass":  true,
+                             "codes":  "CS1026,CS1002,CS1525",
+                             "firstError":  "c:\\Users\\HW\\AppData\\Local\\Temp\\dt-qa-p1-48bdc72c\\syntax\\out_var_inline_declaration\\Case.cs(3,133): error CS1026: 应输入 )",
+                             "note":  "C# 7"
+                         },
+                         {
+                             "name":  "tuple-literal-and-deconstruction",
+                             "expected":  "REJECTED",
+                             "actual":  "REJECTED",
+                             "pass":  true,
+                             "codes":  "CS1026,CS1001,CS1002,CS1525,CS1003",
+                             "firstError":  "c:\\Users\\HW\\AppData\\Local\\Temp\\dt-qa-p1-48bdc72c\\syntax\\tuple_literal_and_deconstruction\\Case.cs(3,103): error CS1026: 应输入 )",
+                             "note":  "C# 7 tuple syntax"
+                         },
+                         {
+                             "name":  "is-type-pattern-matching",
+                             "expected":  "REJECTED",
+                             "actual":  "REJECTED",
+                             "pass":  true,
+                             "codes":  "CS1002",
+                             "firstError":  "c:\\Users\\HW\\AppData\\Local\\Temp\\dt-qa-p1-48bdc72c\\syntax\\is_type_pattern_matching\\Case.cs(3,121): error CS1002: 应输入 ;",
+                             "note":  "C# 7 pattern matching"
+                         },
+                         {
+                             "name":  "switch-pattern-case-type",
+                             "expected":  "REJECTED",
+                             "actual":  "REJECTED",
+                             "pass":  true,
+                             "codes":  "CS1525",
+                             "firstError":  "c:\\Users\\HW\\AppData\\Local\\Temp\\dt-qa-p1-48bdc72c\\syntax\\switch_pattern_case_type\\Case.cs(3,126): error CS1525: 无效的表达式项“string”",
+                             "note":  "C# 7 switch pattern"
+                         },
+                         {
+                             "name":  "local-function",
+                             "expected":  "REJECTED",
+                             "actual":  "REJECTED",
+                             "pass":  true,
+                             "codes":  "CS1513,CS1519,CS1520,CS1031,CS1022",
+                             "firstError":  "c:\\Users\\HW\\AppData\\Local\\Temp\\dt-qa-p1-48bdc72c\\syntax\\local_function\\Case.cs(3,93): error CS1513: 应输入 }",
+                             "note":  "C# 7 local function"
+                         },
+                         {
+                             "name":  "using-static-directive",
+                             "expected":  "REJECTED",
+                             "actual":  "REJECTED",
+                             "pass":  true,
+                             "codes":  "CS1041,CS1518",
+                             "firstError":  "c:\\Users\\HW\\AppData\\Local\\Temp\\dt-qa-p1-48bdc72c\\syntax\\using_static_directive\\Case.cs(2,7): error CS1041: 应输入标识符；“static”是关键字",
+                             "note":  "C# 6 using static (negative control via top-level directive)"
+                         },
+                         {
+                             "name":  "throw-expression",
+                             "expected":  "REJECTED",
+                             "actual":  "REJECTED",
+                             "pass":  true,
+                             "codes":  "CS1525",
+                             "firstError":  "c:\\Users\\HW\\AppData\\Local\\Temp\\dt-qa-p1-48bdc72c\\syntax\\throw_expression\\Case.cs(3,116): error CS1525: 无效的表达式项“throw”",
+                             "note":  "C# 7 throw expression"
+                         },
+                         {
+                             "name":  "default-literal",
+                             "expected":  "REJECTED",
+                             "actual":  "REJECTED",
+                             "pass":  true,
+                             "codes":  "CS1003,CS1026",
+                             "firstError":  "c:\\Users\\HW\\AppData\\Local\\Temp\\dt-qa-p1-48bdc72c\\syntax\\default_literal\\Case.cs(3,104): error CS1003: 语法错误，应输入“(”",
+                             "note":  "C# 7.1 default literal"
+                         },
+                         {
+                             "name":  "dynamic-noconfig-only-3-contract-refs",
+                             "expected":  "REJECTED",
+                             "actual":  "REJECTED",
+                             "pass":  true,
+                             "codes":  "CS0518,CS1969",
+                             "firstError":  "error CS0518: 预定义的类型“Microsoft.CSharp.RuntimeBinder.Binder”未定义或未导入",
+                             "note":  "C# 4 syntax: compiles under default csc.rsp (which secretly references Microsoft.CSharp.dll!), but REJECTED with /noconfig + 3 contract refs -\u003e blacklist dynamic"
+                         },
+                         {
+                             "name":  "linq-noconfig-without-system-core",
+                             "expected":  "REJECTED",
+                             "actual":  "REJECTED",
+                             "pass":  true,
+                             "codes":  "CS0234",
+                             "firstError":  "c:\\Users\\HW\\AppData\\Local\\Temp\\dt-qa-p1-48bdc72c\\syntax\\linq_noconfig_without_system_core\\Case.cs(3,172): error CS0234: 命名空间“System”中不存在类型或命名空间名称“Linq”(是否缺少程序集引用?)",
+                             "note":  "System.Linq.Enumerable lives in System.Core.dll (not in contract 3 explicit refs, but auto-included by default csc.rsp under current build.ps1). Pure List\u003cT\u003e.Count needs no LINQ."
+                         },
+                         {
+                             "name":  "getter-only-ok-control-null-coalesce-??",
+                             "expected":  "COMPILED",
+                             "actual":  "COMPILED",
+                             "pass":  true,
+                             "codes":  "",
+                             "firstError":  "",
+                             "note":  "positive control: ?? IS C# 2, allowed"
+                         },
+                         {
+                             "name":  "object-collection-initializer-linq",
+                             "expected":  "COMPILED",
+                             "actual":  "COMPILED",
+                             "pass":  true,
+                             "codes":  "",
+                             "firstError":  "",
+                             "note":  "positive control: C# 3 initializers + LINQ allowed"
+                         },
+                         {
+                             "name":  "async-await-on-net40-refassemblies",
+                             "expected":  "INFO (C#5 syntax; avoid on pure .NET 4.0 target)",
+                             "actual":  "COMPILED on local csc (machine has .NET 4.8 in-place BCL)",
+                             "pass":  true,
+                             "codes":  "",
+                             "firstError":  "",
+                             "note":  "referenced assemblies: mscorlib=4.0.0.0 || Task.Delay \u0026 AsyncTaskMethodBuilder are .NET 4.5+ BCL APIs (absent on clean .NET 4.0 runtime). Engine must not use async/await anyway per contract no-background-thread rule."
+                         }
+                     ],
+    "probeResults":  [
+                         {
+                             "section":  "gui",
+                             "name":  "form-handle-without-show",
+                             "status":  "PASS",
+                             "detail":  "handle=0x841238, visible=False"
+                         },
+                         {
+                             "section":  "gui",
+                             "name":  "notify-icon",
+                             "status":  "PASS",
+                             "detail":  "iconSource=ExtractAssociatedIcon (32x32), menuItems=2, NIM_ADD visible=True, NIM_DELETE hidden=True, disposed=true"
+                         },
+                         {
+                             "section":  "gui",
+                             "name":  "dot-button-paint-region",
+                             "status":  "PASS",
+                             "detail":  "createControl(forced) returned=True, btnHandle=True, ellipseRegionBounds=18x18, centerRGB=252,165,165, cornerRGB=0,0,0"
+                         },
+                         {
+                             "section":  "gui",
+                             "name":  "rounded-rect-smoothingmode",
+                             "status":  "PASS",
+                             "detail":  "SmoothingMode=AntiAlias, centerRGB=17,34,51, outerCornerRGB=255,255,255"
+                         },
+                         {
+                             "section":  "gui",
+                             "name":  "flashwindowex-pinvoke",
+                             "status":  "PASS",
+                             "detail":  "arch=x64, sizeof=32 (expected 32), hwndOffset=8 (expected 8), shownOffscreen(SW_SHOWNOACTIVATE)=False (IsWindowVisible=True, ShowInTaskbar=false, screen coords -32000,-32000), FLASHW_STOP ret=False (prevCaptionActive), FLASHW_ALL/TIMERNOFG(uCount=1) ret=True (win32err=6), FLASHW_STOP-after ret=False, hiddenAfter=True"
+                         },
+                         {
+                             "section":  "clock",
+                             "name":  "resolution-comparison",
+                             "status":  "PASS",
+                             "detail":  "GetTickCount64: samples=40, delta min/median/max(ms)=15/16/16 // Stopwatch.GetTimestamp: IsHighResolution=True, Frequency=10000000 Hz, delta min/median(ticks)=1/1 (~0.1/0.1 us)"
+                         },
+                         {
+                             "section":  "clock",
+                             "name":  "3s-drift-comparison",
+                             "status":  "PASS",
+                             "detail":  "over Sleep(3000): GetTickCount64=3015ms, Stopwatch=3018.81ms, DateTime.Now delta=3018.33ms, /gtc-sw/=3.81ms"
+                         },
+                         {
+                             "section":  "clock",
+                             "name":  "gettickcount64-sleep200",
+                             "status":  "PASS",
+                             "detail":  "3x Sleep(200) measured by GetTickCount64(ms)=203,203,188"
+                         },
+                         {
+                             "section":  "settings",
+                             "name":  "missing-file-default",
+                             "status":  "PASS",
+                             "detail":  "new SettingsStore(missing path) -\u003e Get defaults ok, file not auto-created=True"
+                         },
+                         {
+                             "section":  "settings",
+                             "name":  "roundtrip-utf8-nobom",
+                             "status":  "PASS",
+                             "detail":  "roundtrip=True, utf8NoBom=True, tmpLeftAfterNormalSave=False, chineseValue=喝水提醒·中文"
+                         },
+                         {
+                             "section":  "settings",
+                             "name":  "overwrite-and-load-refresh",
+                             "status":  "PASS",
+                             "detail":  "overwrite 25-\u003e45 persisted=True; pre-existing instance stale before Load()=True (read \u002725\u0027), after Load()=\u002745\u0027"
+                         },
+                         {
+                             "section":  "settings",
+                             "name":  "newline-and-null-value",
+                             "status":  "PASS",
+                             "detail":  "Set(\u0027note.null\u0027, null) -\u003e Get=\u0027\u0027; value with CRLF: in-memory=\u0027line1\u003cCR\u003e\u003cLF\u003eline2\u0027, reloaded=\u0027line1  line2\u0027"
+                         },
+                         {
+                             "section":  "settings",
+                             "name":  "corrupt-file-tolerance",
+                             "status":  "PASS",
+                             "detail":  "no-exception on both corrupt variants; BOM-prefixed garbage (FF FE) theme falls back=\u0027dark-default\u0027 (StreamReader auto-BOM-detection switches to UTF-16LE, swallows UTF-8 lines, no throw, Set recovery no throw=True); non-BOM garbage: valid line ui.theme=\u0027slate\u0027 (last duplicate wins), non-int cd.minutes raw=\u0027notanumber\u0027 (caller must int.TryParse/Clamp), 100k-char line ok, re-save after.corrupt=\u0027ok\u0027"
+                         },
+                         {
+                             "section":  "settings",
+                             "name":  "readonly-file-tolerance",
+                             "status":  "PASS",
+                             "detail":  "Set on ReadOnly ini threw=False; disk value after failed save=\u0027orig\u0027 (memory updated silently, disk unchanged by design)"
+                         },
+                         {
+                             "section":  "settings",
+                             "name":  "io-edge-cases",
+                             "status":  "PASS",
+                             "detail":  "deep non-existing dir auto-created=True, path-is-directory noThrow=True, file exclusively locked noThrow=True (disk unchanged=\u00271\u0027), tmpFileLeftBehindAfterFailedLock=True"
+                         },
+                         {
+                             "section":  "sound",
+                             "name":  "systemsound-api-surface",
+                             "status":  "PASS",
+                             "detail":  "SystemSound public methods=[Equals, GetHashCode, GetType, Play, ToString]; hasStop=False (SystemSounds.Asterisk.Play() 为系统别名单次异步播放，无 Stop()、无最大时长限制参数)"
+                         },
+                         {
+                             "section":  "sound",
+                             "name":  "system-wav-durations",
+                             "status":  "PASS",
+                             "detail":  "notify.wav: 1.295s (fmt=0x0001, 16-bit, byteRate=176400/s, data=228352B, file=228396B) ; Windows Notify.wav: 1.289s (fmt=0x0001, 16-bit, byteRate=176400/s, data=227328B, file=227372B) ; Windows Notify System Generic.wav: 1.292s (fmt=0x0001, 16-bit, byteRate=192000/s, data=248048B, file=248092B) ; ding.wav: 0.397s (fmt=0x0001, 16-bit, byteRate=176400/s, data=70016B, file=70060B) ; Windows Ding.wav: 1.087s (fmt=0x0001, 16-bit, byteRate=176400/s, data=191744B, file=191788B) ; chimes.wav: 1.226s (fmt=0x0001, 16-bit, byteRate=176400/s, data=216320B, file=216364B) // notify.wav duration \u003e 1.2s interval? True (若直接 1.2s 定时器 Play() 会叠音)"
+                         },
+                         {
+                             "section":  "sound",
+                             "name":  "soundplayer-timer-loop-autostop",
+                             "status":  "PASS",
+                             "detail":  "silent-WAV SoundPlayer(stream): autoStopped=True, playCalls=7 (0.2s tick interval, stopped at 1.5s test cap), stopCalls=1, soundTimer.Enabled after=False; note: Application.Run(form) exited cleanly=True"
+                         },
+                         {
+                             "section":  "sound",
+                             "name":  "soundplayer-playlooping-stop",
+                             "status":  "PASS",
+                             "detail":  "PlayLooping() + Stop() executed on silent PCM stream without exception; Stop() interrupts immediately (0.15s test)"
+                         },
+                         {
+                             "section":  "single",
+                             "name":  "contract-constants",
+                             "status":  "PASS",
+                             "detail":  "MutexName=\u0027Local\\DesktopTimer.SingleInstance.1352618\u0027, ActivationEventName=\u0027Local\\DesktopTimer.Activate.1352618\u0027"
+                         },
+                         {
+                             "section":  "single",
+                             "name":  "signal-without-listener",
+                             "status":  "PASS",
+                             "detail":  "SignalExistingInstance() with no EventWaitHandle -\u003e threw=False"
+                         },
+                         {
+                             "section":  "single",
+                             "name":  "mutex-exclusivity",
+                             "status":  "PASS",
+                             "detail":  "first.IsFirstInstance=True, second.IsFirstInstance(same thread)=False, third on worker thread IsFirstInstance=False"
+                         },
+                         {
+                             "section":  "single",
+                             "name":  "named-event-signal-integration",
+                             "status":  "PASS",
+                             "detail":  "listener createdNew=True, initial non-signaled=True, SignalExistingInstance #1 received=True, #2 received (AutoReset re-armed)=True"
+                         },
+                         {
+                             "section":  "single",
+                             "name":  "dispose-idempotent-and-crossthread",
+                             "status":  "PASS",
+                             "detail":  "double Dispose threw=False, worker created IsFirstInstance=False, cross-thread Dispose threw=False (note: ReleaseMutex on non-owner thread is caught internally; SPEC-backend requires owner-thread ReleaseMutex hardening)"
+                         },
+                         {
+                             "section":  "single",
+                             "name":  "reacquire-after-release-on-main",
+                             "status":  "INFO",
+                             "detail":  "after first Dispose() on main thread, new SingleInstance on main IsFirstInstance=True (first original thread = main thread still running; IsFirstInstance depends on kernel mutex handle lifetime)"
+                         }
+                     ],
+    "worktreeDrill":  {
+                          "drillRef":  "origin/feat/ui-shell",
+                          "drillRefSha":  "a47eae699f0aa5efdf9298b7a28f60109c93c3f7",
+                          "fetchNote":  "exit=128 (using local cached origin refs): fatal: unable to access \u0027https://github.com/1352618/desktop-timer.git/\u0027: Recv failure: Connection was reset",
+                          "worktreeAddExit":  0,
+                          "worktreeAddMessage":  "Preparing worktree (detached HEAD a47eae6)\nHEAD is now at a47eae6 前端：定稿UI+状态机防误操作+强提醒+托盘置顶+使用介绍导航+8主题",
+                          "detachedBranchName":  "",
+                          "detachedHeadSha":  "a47eae699f0aa5efdf9298b7a28f60109c93c3f7",
+                          "buildExitCode":  0,
+                          "buildOutputTail":  "编译成功：C:\\Users\\HW\\AppData\\Local\\Temp\\dt-qa-wt-48bdc72c\\桌面计时器.exe",
+                          "exeBuiltInTempWorktree":  true,
+                          "buildPs1HasBom":  false,
+                          "directBuildExit":  1,
+                          "directBuildNote":  "direct build.ps1 (no BOM) under powershell.exe 5.1 exit=1; first CS lines: fatal error CS2021: 文件名“C:\\Users\\HW\\AppData\\Local\\Temp\\dt-qa-wt-48bdc72c\\妗岄潰璁℃椂鍣?exe”太长或无效",
+                          "worktreeRemoveExit":  0,
+                          "worktreeRemoveError":  "",
+                          "tempWorktreeDirDeleted":  true,
+                          "tempWorktreeStillListed":  false,
+                          "qaHeadBefore":  "c4568ec64bce245f1fa07041858764cfe6e15709",
+                          "qaHeadAfter":  "c4568ec64bce245f1fa07041858764cfe6e15709",
+                          "qaBranchBefore":  "feat/qa-harness",
+                          "qaBranchAfter":  "feat/qa-harness",
+                          "qaTrackedDiffBefore":  "\"\\346\\241\\214\\351\\235\\242\\350\\256\\241\\346\\227\\266\\345\\231\\250.exe\"",
+                          "qaTrackedDiffAfter":  "\"\\346\\241\\214\\351\\235\\242\\350\\256\\241\\346\\227\\266\\345\\231\\250.exe\"",
+                          "mainWorktreeHeadBefore":  "4200b04f10485ef6057a16a975a7b9c4ae161b6c",
+                          "mainWorktreeHeadAfter":  "4200b04f10485ef6057a16a975a7b9c4ae161b6c",
+                          "pass":  true
+                      },
+    "overallAllAssertionsPass":  true
+}
